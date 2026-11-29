@@ -231,9 +231,7 @@ hamradio-mint-setup/
 
 ---
 
----
-
-
+## TODO
 
 - [ ] Navit offline maps (US state selection) not yet automated
 - [ ] VARA FM/HF Wine integration not automated (manual, same as ETC)
@@ -249,6 +247,38 @@ hamradio-mint-setup/
 - [ ] Fix ansible_env deprecation in group_vars/all.yml before Ansible 2.24
 - [ ] SDR++ `build` method not yet scripted (use PPA for now)
 - [ ] GPS chrony integration needs testing with real hardware
+
+### Catch up with ETC R7 (2026.11.26.R7)
+
+Decision: stay on Mercury v1.9.25 (latest upstream). ETC R7 ships 1.9.22,
+which cannot connect to 1.9.25, so Mercury links to stock R7 stations
+will not work until ETC updates.
+
+Broken now:
+- [ ] `linbpq_html_url` in group_vars/all.yml points at cantab.net, which returns HTTP 403; repoint to the copy upstream hosts in its R7 GitHub release
+- [ ] et-mode offers QtTermTCP (option 6) but no role installs it; add a role (binary from the R7 GitHub release, since cantab.net is down)
+
+New roles:
+- [ ] `reticulum` role: rnsd 1.6.0, lxmd, MeshChat, NomadNet, `et-reticulum` (start a shared instance)
+- [ ] `et-rnode-flash-heltec-v4` (offline RNode flashing; also RAK4631) and Heltec V4 plug-and-play
+- [ ] Partyline voice app and `et-partyline-server`
+- [ ] `xara` role (Winlink HF/FM modem, 0.1.x) with `winlink-xara-hf` and `winlink-xara-fm` in et-mode and et-winlink; include R7's VOX workaround
+- [ ] `et-wwv` and a `time-wwv` et-mode entry (sync clock from WWV/WWVH, off-grid time source)
+- [ ] modem73 (TTP fork) and `et-modem73`, with Reticulum support
+- [ ] Mercury and modem73 as Reticulum interfaces in `et-reticulum`
+
+Parity fixes:
+- [ ] Mercury HF in QtTermTCP (BBS client 2), after QtTermTCP is installed
+- [ ] base role: disable the `algif_aead` kernel module (CVE-2026-31431)
+- [ ] linbpq: set retry count to 10 on the 1200 baud packet port
+- [ ] et-user-backup: add `~/.local/share/JS8Call/` (ALL.TXT, DIRECTED.TXT, inbox.db3), `~/.reticulum`, `~/.lxmd`, `~/.reticulum-meshchat`, `~/.nomadnetwork`, `~/.config/partyline`
+- [ ] Refresh offline data sets (FCC, SSN, Winlink RMS) to the November 2026 versions
+- [ ] Man pages for et-* commands (R7 added them for et-mode, et-radio, et-user, et-user-backup, et-user-restore, et-reticulum, et-index)
+- [ ] `et-index` (list and rebuild offline indices), once Kiwix/offline reference is in the basic install
+
+Not porting (appliance polish Mint already covers): Thunderbird, VLC, Min
+browser, screen brightness/dark mode defaults, branding, et-user-app GUI.
+Artemis was removed upstream.
 
 ---
 

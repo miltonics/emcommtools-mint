@@ -27,8 +27,13 @@ or write into ~/radio without asking.
 2. conky desktop widget — IN PROGRESS
 3. fldigi suite
 4. JS8Call-improved
-5. xara (vector graphics, emcomm forms/maps)
-6. Remaining roles TBD
+5. xara (Winlink HF/FM soundcard modem, added in ETC R7)
+6. ETC R7 catch-up: see the "Catch up with ETC R7" TODO in README.md
+7. Remaining roles TBD
+
+## Pinned decisions
+- Mercury stays at the latest upstream (v1.9.25), even though ETC R7 ships
+  1.9.22 and the two cannot connect. Do not downgrade to match ETC.
 
 ## Key Files
 - site.yml — master playbook
