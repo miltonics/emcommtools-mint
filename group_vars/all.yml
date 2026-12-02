@@ -52,7 +52,8 @@ js8call_install_method: "appimage"
 linbpq_repo_url: "https://github.com/g8bpq/linbpq.git"
 linbpq_version: "228047d76f410e13a564fb00787516f69b96ff44"   # 6.0.26.1, Oct 2026
 linbpq_src_dir: "/usr/local/src/linbpq"
-linbpq_html_url: "https://www.cantab.net/users/john.wiseman/Downloads/Beta/HTMLPages.zip"
+# cantab.net returns HTTP 403 since Oct 2026; ETC hosts a copy in its R7 release
+linbpq_html_url: "https://github.com/thetechprepper/emcomm-tools-os-community/releases/download/emcomm-tools-os-community-20261027-r7-build34/HTMLPages.zip"
 libbacktrace_version: "master"
 linbpq_ssid: 7                       # node:  CALLSIGN-7
 linbpq_bbs_ssid: 11                  # BBS:   CALLSIGN-11
