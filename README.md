@@ -238,7 +238,6 @@ hamradio-mint-setup/
 - [x] BTECH UV-PRO Bluetooth TNC (`et-uv-pro`, see docs/GUIDE.md); needs on-air test
 - [x] Mercury HF modem + Pat (`et-winlink mercury`); needs on-air test
 - [x] Packet BBS client (Paracon) and own node/BBS (LinBPQ, built 64-bit from source), UV-PRO or Direwolf; needs on-air test
-- [ ] Other Bluetooth TNC radios (VR-N76, TH-D74) not yet implemented
 - [ ] Radio picker for Start Radio (roles/launcher is disabled; ~/radio is hand-managed)
 - [ ] Direwolf MYCALL and PTT are not yet written by et-mode (sound card packet modes)
 - [x] `et-predict` ported (HF propagation map, see docs/GUIDE.md)
@@ -247,6 +246,7 @@ hamradio-mint-setup/
 - [ ] Fix ansible_env deprecation in group_vars/all.yml before Ansible 2.24
 - [ ] SDR++ `build` method not yet scripted (use PPA for now)
 - [ ] GPS chrony integration needs testing with real hardware
+- [ ] Other Bluetooth TNC radios (VR-N76, TH-D74) not yet implemented (no hardware to test; low priority)
 
 ### Catch up with ETC R7 (2026.11.26.R7)
 
@@ -255,7 +255,7 @@ which cannot connect to 1.9.25, so Mercury links to stock R7 stations
 will not work until ETC updates.
 
 Broken now:
-- [ ] `linbpq_html_url` in group_vars/all.yml points at cantab.net, which returns HTTP 403; repoint to the copy upstream hosts in its R7 GitHub release
+- [x] `linbpq_html_url` in group_vars/all.yml pointed at cantab.net (HTTP 403); now uses the copy in the ETC R7 GitHub release (PR #2)
 - [ ] et-mode offers QtTermTCP (option 6) but no role installs it; add a role (binary from the R7 GitHub release, since cantab.net is down)
 
 New roles:
