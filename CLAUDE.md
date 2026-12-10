@@ -18,9 +18,10 @@ Nov 2026: added roles uvpro (et-uv-pro) and mercury, and et-winlink in the pat r
 Sandbox-tested (roles run clean, Pat drives Mercury's TNC, keying via rigctld).
 NOT yet tested on real hardware: Bluetooth pairing/rfcomm, on-air packet, on-air Mercury.
 
-The launcher role is disabled in site.yml on purpose. ~/radio (start_radio.sh,
-stop_radio.sh, js8-tracker, JS8Spotter) is hand-managed. Do not re-enable the role
-or write into ~/radio without asking.
+The launcher role is disabled in site.yml on purpose. ~/radio is hand-managed.
+~/radio/js8-tracker (its own git repo) is open for work: edit and commit there as asked.
+Still ask before touching start_radio.sh, stop_radio.sh or JS8Spotter, and leave the
+launcher role disabled.
 
 ## Reimplementation Order
 1. et-* commands (et-user, et-radio, et-mode, et-info, et-time) — DONE
