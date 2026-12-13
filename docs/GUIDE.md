@@ -33,7 +33,10 @@ The playbook is safe to run again. Anything already installed and correct gets s
 
 ## First-time install
 
+Log in to the desktop once before you start, so your home folders exist.
+
 ```bash
+sudo apt install -y git
 cd ~
 git clone https://github.com/miltonics/emcommtools-mint.git
 cd emcommtools-mint
@@ -42,6 +45,7 @@ cd emcommtools-mint
 
 | Command | What it does |
 |---|---|
+| `sudo apt install -y git` | Makes sure git is there (harmless if it already is). |
 | `git clone ...` | Downloads the project from GitHub into `~/emcommtools-mint`. |
 | `./install-basic.sh` | Installs Ansible if needed, then runs the playbook with the lean set of roles (see below). It asks once for your password (the "BECOME password"). Expect 15 to 40 minutes. |
 
@@ -50,6 +54,7 @@ After it finishes:
 1. **Log out and back in.** This adds you to the `dialout` and `audio` groups. Without it, programs can't open the radio's USB port.
 2. Run `et-user` once to set your callsign, grid, and Winlink password.
 3. Download JS8Spotter from https://kf7mix.com/js8spotter.html and unzip it anywhere inside `~/radio`. (It isn't on GitHub, so the playbook can't fetch it.)
+4. **On a second laptop:** the playbook does not create `~/radio`. Copy that folder over from the working laptop (it holds `start_radio.sh`, `stop_radio.sh`, JS8Spotter and JS8-tracker), or clone JS8-tracker into `~/radio/js8-tracker` and copy the two scripts by hand.
 
 ### What install-basic.sh includes
 

@@ -26,6 +26,15 @@
     force: false
   tags: [conky]
 
+- name: Create autostart directory if missing
+  ansible.builtin.file:
+    path: "{{ radio_user_home }}/.config/autostart"
+    state: directory
+    owner: "{{ radio_user }}"
+    group: "{{ radio_user }}"
+    mode: "0755"
+  tags: [conky]
+
 - name: Install Conky autostart entry
   ansible.builtin.copy:
     dest: "{{ radio_user_home }}/.config/autostart/hamradio-conky.desktop"
@@ -40,15 +49,6 @@
     owner: "{{ radio_user }}"
     group: "{{ radio_user }}"
     mode: "0644"
-  tags: [conky]
-
-- name: Create autostart directory if missing
-  ansible.builtin.file:
-    path: "{{ radio_user_home }}/.config/autostart"
-    state: directory
-    owner: "{{ radio_user }}"
-    group: "{{ radio_user }}"
-    mode: "0755"
   tags: [conky]
 
 - name: Note about Conky widget

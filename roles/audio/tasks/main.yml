@@ -19,18 +19,12 @@
     state: present
   tags: [audio]
 
-- name: Load ALSA loopback module now
-  community.general.modprobe:
-    name: snd-aloop
-    state: present
-  when: audio_alsa_loopback | bool
-  tags: [audio]
-
 - name: Persist ALSA loopback across reboots
   ansible.builtin.lineinfile:
     path: /etc/modules
     line: snd-aloop
     create: true
+    mode: "0644"
   when: audio_alsa_loopback | bool
   tags: [audio]
 
@@ -43,6 +37,13 @@
     owner: root
     group: root
     mode: "0644"
+  when: audio_alsa_loopback | bool
+  tags: [audio]
+
+- name: Load ALSA loopback module now
+  community.general.modprobe:
+    name: snd-aloop
+    state: present
   when: audio_alsa_loopback | bool
   tags: [audio]
 

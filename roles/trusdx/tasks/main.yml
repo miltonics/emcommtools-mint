@@ -9,6 +9,9 @@
       - python3-serial
       - python3-pyaudio
       - portaudio19-dev
+      - python3-dev      # pip builds PyAudio from source on Linux (no wheel)
+      - build-essential
+      - setserial        # the udev rule below runs /bin/setserial
       - socat
     state: present
   when: trusdx_install | bool
