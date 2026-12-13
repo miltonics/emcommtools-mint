@@ -2,7 +2,14 @@
 # roles/kiwix/tasks/main.yml
 # Kiwix: offline Wikipedia and documentation viewer
 
-- name: Add Kiwix apt repo key
+- name: Check if Kiwix tools are already installed
+  ansible.builtin.stat:
+    path: /opt/kiwix/kiwix-serve
+  register: kiwix_serve_bin
+  tags: [kiwix]
+
+- name: Download Kiwix tools
+  when: not kiwix_serve_bin.stat.exists
   ansible.builtin.get_url:
     url: https://download.kiwix.org/release/kiwix-tools/kiwix-tools_linux-x86_64.tar.gz
     dest: /tmp/kiwix-tools.tar.gz
@@ -20,6 +27,7 @@
   tags: [kiwix]
 
 - name: Extract Kiwix tools
+  when: not kiwix_serve_bin.stat.exists
   ansible.builtin.unarchive:
     src: /tmp/kiwix-tools.tar.gz
     dest: /opt/kiwix

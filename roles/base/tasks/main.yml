@@ -27,6 +27,7 @@
     name:
       - git
       - curl
+      - acl              # lets Ansible switch to the radio user cleanly
       - wget
       - build-essential
       - cmake

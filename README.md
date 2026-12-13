@@ -35,7 +35,9 @@ cd emcommtools-mint
 ./bootstrap.sh
 ```
 
-Your `group_vars/all.yml` is already in git with your callsign, so no editing needed.
+No editing needed: callsign, grid and Winlink password are not in git. Run
+`et-user` after the install (or restore them with `et-user-restore` from an
+`et-user-backup` made on the old machine).
 
 ### 3. Adding a single role to an existing install
 
