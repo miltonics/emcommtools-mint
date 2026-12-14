@@ -31,8 +31,8 @@ direwolf_audio_device: "plughw:Loopback,0"
 direwolf_baud: 1200
 
 # --- ARDOP ---
-# ardopc binary source. Options: "repo" (apt) or "binary" (download from WB2OSZ).
-# "binary" is more up to date but requires accepting the license.
+# The ardop role always installs the latest ardopcf release from
+# github.com/pflarue/ardop; ardop_install_method is not read by any role.
 ardop_install_method: "binary"
 ardop_binary_url: "https://api.github.com/repos/pflarue/ardop/releases/latest"
 
