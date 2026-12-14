@@ -65,7 +65,7 @@ Key options worth reviewing:
 | `js8call_install_method` | `"appimage"` (fast) or `"build"` (fixes dark-mode glitches) | `appimage` |
 | `trusdx_install` | Install the (tr)uSDX driver | `true` |
 | `audio_use_pipewire_virtuals` | Create PipeWire virtual radio sink/source | `true` |
-| `sdrpp_install_method` | `"ppa"` or `"build"` | `ppa` |
+| `sdrpp_install_method` | `"ppa"` (actually the GitHub release .deb) or `"build"` (not scripted yet) | `ppa` |
 | `offline_map_state` | US state for offline Navit map (e.g. `WA`) | empty |
 | `vara_install` | Install WINE+VARA (manual license required) | `false` |
 
@@ -178,10 +178,15 @@ Any radio with DigiRig Mobile or DigiRig Lite. No CAT — set freq/mode on radio
 | Paracon | GitHub release (.pyz zipapp, no deb) |
 | Chattervox | npm |
 | YAAC | ka2ddo.org |
-| SDR++ | PPA or build |
-| VOACAP | pip (voacapy) |
-| Kiwix | static binary |
-| truSDX driver | miltonics/truSDX-Linux |
+| SDR++ | GitHub release .deb (AlexandreRouma/SDRPlusPlus, Ubuntu Noble build) |
+| VOACAP (voacapl) | Built from source (github.com/jawatson/voacapl) |
+| Kiwix | kiwix-tools static binary from download.kiwix.org |
+| truSDX driver | Git clone of miltonics/truSDX-Linux (main branch), Python venv |
+| ET API (used by et-predict / et-aircraft) | GitHub release .jar (thetechprepper/et-api-java) |
+| et-predict app | GitHub release .deb (thetechprepper/et-predict-app) |
+| et-aircraft app | GitHub release .deb (thetechprepper/et-aircraft-app) |
+| dump1090 | Built from source (thetechprepper/dump1090 fork) |
+| ETC scripts and data (et-voacap etc.) | Raw files from the ETC R7 repo at a pinned commit |
 
 ---
 
