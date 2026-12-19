@@ -149,3 +149,27 @@
     group: "{{ radio_user }}"
     mode: "0664"
   tags: [base]
+
+# ── Security: CVE-2026-31431 ("Copy Fail") ───────────────────────────────────
+# Same fix as ETC R7 (scripts/patch-copy-fail.sh): stop the algif_aead kernel
+# module from loading. Nothing in this playbook uses it.
+- name: Block the algif_aead kernel module (CVE-2026-31431)
+  ansible.builtin.copy:
+    dest: /etc/modprobe.d/disable-algif.conf
+    content: |
+      # Managed by emcommtools-mint (roles/base). CVE-2026-31431.
+      install algif_aead /bin/false
+    owner: root
+    group: root
+    mode: "0644"
+  tags: [base]
+
+- name: Unload algif_aead if it is loaded now
+  ansible.builtin.shell: |
+    if grep -q '^algif_aead ' /proc/modules; then
+      modprobe -r algif_aead && echo unloaded
+    fi
+  register: base_algif_unload
+  changed_when: "'unloaded' in base_algif_unload.stdout"
+  failed_when: false
+  tags: [base]
