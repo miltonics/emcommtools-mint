@@ -212,6 +212,7 @@ hamradio-mint-setup/
 │   ├── paracon/          # Packet BBS client (et-paracon)
 │   ├── qttermtcp/        # Packet/Mercury BBS client 2 (et-qttermtcp)
 │   ├── lora/             # Heltec V4 / RAK4631: /dev/et-lora, rns, et-rnode-flash-*
+│   ├── reticulum/        # lxmd, NomadNet, MeshChat, Partyline, et-reticulum
 │   ├── mercury/          # Mercury HF modem
 │   ├── chattervox/       # AX.25 chat
 │   ├── yaac/             # APRS client
@@ -269,10 +270,10 @@ Broken now:
 - [x] et-mode offers QtTermTCP (option 6) but no role installs it; now the `qttermtcp` role installs the 32-bit binary from the R7 GitHub release
 
 New roles:
-- [ ] `reticulum` role: rnsd 1.6.0, lxmd, MeshChat, NomadNet, `et-reticulum` (start a shared instance)
+- [x] `reticulum` role: rnsd 1.6.0 (lora role), lxmd, MeshChat, NomadNet, `et-reticulum` (start a shared instance)
 - [x] `et-rnode-flash-heltec-v4` (offline RNode flashing; also RAK4631) and Heltec V4 plug-and-play: `lora` role
 - [x] Heltec V4 udev rule: ETC's `76-et-lora.rules` (USB 303a:1001, makes `/dev/et-lora`); LilyGO line disabled because it shares the truSDX's USB id
-- [ ] Partyline voice app and `et-partyline-server`
+- [x] Partyline voice app and `et-partyline-server`
 - [ ] `xara` role (Winlink HF/FM modem, 0.1.x) with `winlink-xara-hf` and `winlink-xara-fm` in et-mode and et-winlink; include R7's VOX workaround
 - [ ] `et-wwv` and a `time-wwv` et-mode entry (sync clock from WWV/WWVH, off-grid time source)
 - [ ] modem73 (TTP fork) and `et-modem73`, with Reticulum support
@@ -283,7 +284,7 @@ Parity fixes:
 - [x] base role: disable the `algif_aead` kernel module (CVE-2026-31431)
 - [x] linbpq: set retry count to 10 on the 1200 baud packet port (`RETRIES=10` already in et-bbs-server)
 - [x] et-user-backup: add `~/.local/share/JS8Call/` (ALL.TXT, DIRECTED.TXT, inbox.db3)
-- [ ] et-user-backup: add `~/.reticulum`, `~/.lxmd`, `~/.reticulum-meshchat`, `~/.nomadnetwork`, `~/.config/partyline`
+- [x] et-user-backup: add `~/.reticulum`, `~/.lxmd`, `~/.reticulum-meshchat`, `~/.nomadnetwork`, `~/.config/partyline`
 - [ ] Refresh offline data sets (FCC, SSN, Winlink RMS) to the November 2026 versions
 - [ ] Canadian callsign lookup (R7 data set and et-api)
 - [ ] Offline reference docs added in R7: 2025 NIFOG, NWS FTPmail, Reticulum 1.6.0 manual, Heltec V4 datasheet
