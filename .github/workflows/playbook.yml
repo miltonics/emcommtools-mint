@@ -1,6 +1,8 @@
 # Runs on every pull request (and pushes to main): installs the whole
 # playbook on a fresh, throwaway Ubuntu 24.04 machine from GitHub, the same
 # base as Linux Mint 22.3, then runs the post-install test suite.
+# A second, advisory job does the same on Ubuntu 26.04 (the Mint 27 base)
+# to show what breaks there; its failures never block a merge.
 # Nothing here touches a real laptop. No radios are attached, so on-air
 # and USB checks still need real hardware.
 name: Playbook checks
@@ -63,3 +65,67 @@ jobs:
       - name: Run the test suite
         timeout-minutes: 10
         run: sudo --preserve-env=ET_TEST_NO_KERNEL_EXTRAS tests/run-test-suite.sh
+
+  # Advisory: Linux Mint 27 is built on Ubuntu 26.04. This job installs each
+  # role on its own so one broken role doesn't hide the others, and writes a
+  # pass/fail table to the run's Summary page. continue-on-error means a red
+  # result here never blocks merging; it is a to-do list for Mint 27 support.
+  install-2604:
+    name: Mint 27 preview (Ubuntu 26.04, allowed to fail)
+    needs: syntax
+    runs-on: ubuntu-26.04
+    continue-on-error: true
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Ansible
+        run: sudo apt-get update && sudo apt-get install -y ansible
+      - name: Check for the ALSA loopback module
+        run: |
+          if modinfo snd-aloop >/dev/null 2>&1; then
+            echo "EXTRA_VARS=" >> "$GITHUB_ENV"
+          else
+            echo "snd-aloop not in this kernel; skipping the ALSA loopback tasks"
+            echo "EXTRA_VARS=-e audio_alsa_loopback=false" >> "$GITHUB_ENV"
+            echo "ET_TEST_NO_KERNEL_EXTRAS=1" >> "$GITHUB_ENV"
+          fi
+      - name: Run the playbook one role at a time
+        run: |
+          mkdir -p logs
+          roles=$(grep -E '^\s+- role:' site.yml | awk '{print $3}')
+          echo "## Mint 27 preview: Ubuntu 26.04, one role at a time" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Role | Result |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          failed=""
+          for r in $roles; do
+            echo "::group::Role $r"
+            if ansible-playbook site.yml --tags "$r" $EXTRA_VARS > "logs/$r.log" 2>&1; then
+              echo "| $r | pass |" >> "$GITHUB_STEP_SUMMARY"
+            else
+              # Show the first failing task so the table says why
+              why=$(grep -m1 -E '^fatal:|FAILED!' "logs/$r.log" | cut -c1-200 | tr '|' '/')
+              echo "| $r | **FAIL**: \`$why\` |" >> "$GITHUB_STEP_SUMMARY"
+              failed="$failed $r"
+            fi
+            cat "logs/$r.log"
+            echo "::endgroup::"
+          done
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$failed" ]; then
+            echo "Failed roles:$failed" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+        env:
+          ANSIBLE_BECOME_ASK_PASS: "False"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Run the test suite
+        if: always()
+        timeout-minutes: 10
+        run: sudo --preserve-env=ET_TEST_NO_KERNEL_EXTRAS tests/run-test-suite.sh
+      - name: Keep the per-role logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ubuntu-2604-role-logs
+          path: logs/
