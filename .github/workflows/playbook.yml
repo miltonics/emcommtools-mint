@@ -33,6 +33,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Ansible
         run: sudo apt-get update && sudo apt-get install -y ansible
+      - name: Add the kernel's extra sound modules (snd-aloop)
+        # GitHub's cloud kernel leaves out snd-aloop, which the audio role
+        # loads. Mint's normal kernel already has it.
+        run: sudo apt-get install -y "linux-modules-extra-$(uname -r)"
       - name: Run the playbook
         run: ansible-playbook site.yml
         env:
