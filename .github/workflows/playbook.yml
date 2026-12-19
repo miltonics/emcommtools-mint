@@ -43,6 +43,7 @@ jobs:
           else
             echo "snd-aloop not in this kernel; skipping the ALSA loopback tasks"
             echo "EXTRA_VARS=-e audio_alsa_loopback=false" >> "$GITHUB_ENV"
+            echo "ET_TEST_NO_KERNEL_EXTRAS=1" >> "$GITHUB_ENV"
           fi
       - name: Run the playbook
         run: ansible-playbook site.yml $EXTRA_VARS
@@ -58,4 +59,4 @@ jobs:
           ANSIBLE_BECOME_ASK_PASS: "False"
       - name: Run the test suite
         timeout-minutes: 10
-        run: sudo tests/run-test-suite.sh
+        run: sudo --preserve-env=ET_TEST_NO_KERNEL_EXTRAS tests/run-test-suite.sh
