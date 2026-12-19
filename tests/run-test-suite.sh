@@ -210,7 +210,8 @@ else
   warn "bluetooth service not running — sudo systemctl start bluetooth"
 fi
 
-if bluetoothctl show 2>/dev/null | grep -q "Controller"; then
+# timeout: with no Bluetooth adapter, bluetoothctl can wait forever for one
+if timeout 5 bluetoothctl show 2>/dev/null | grep -q "Controller"; then
   pass "Bluetooth adapter present"
 else
   warn "no Bluetooth adapter seen (check: rfkill list)"

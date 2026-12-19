@@ -57,4 +57,5 @@ jobs:
         env:
           ANSIBLE_BECOME_ASK_PASS: "False"
       - name: Run the test suite
+        timeout-minutes: 10
         run: sudo tests/run-test-suite.sh
