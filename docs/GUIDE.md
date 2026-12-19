@@ -54,13 +54,14 @@ After it finishes:
 1. **Log out and back in.** This adds you to the `dialout` and `audio` groups. Without it, programs can't open the radio's USB port.
 2. Run `et-user` once to set your callsign, grid, and Winlink password.
 3. Download JS8Spotter from https://kf7mix.com/js8spotter.html and unzip it anywhere inside `~/radio`. (It isn't on GitHub, so the playbook can't fetch it.)
-4. **On a second laptop:** the playbook does not create `~/radio`. Copy that folder over from the working laptop (it holds `start_radio.sh`, `stop_radio.sh`, JS8Spotter and JS8-tracker), or clone JS8-tracker into `~/radio/js8-tracker` and copy the two scripts by hand.
+4. **On a second laptop:** the playbook creates an empty `~/radio` and the Start/Stop Radio icons, but not what goes inside. Copy the contents of `~/radio` over from the working laptop (it holds `start_radio.sh`, `stop_radio.sh`, JS8Spotter and JS8-tracker), or clone JS8-tracker into `~/radio/js8-tracker` and copy the two scripts by hand. The icons work as soon as `start_radio.sh` is there.
+5. **JS8Call reporting for JS8-tracker** is already switched on in a fresh `~/.config/JS8Call.ini`: the JSON API on 127.0.0.1 port 2239 (accepting requests) and the WSJT-X decode stream on 127.0.0.1 port 2237. If JS8Call was already set up on this laptop, the playbook leaves its settings alone, so check Settings > Reporting by hand.
 
 ### What install-basic.sh includes
 
-`base, audio, hamlib, ardop, mercury, wsjtx, js8call, pat, uvpro, linbpq, paracon, voacap, predict, aircraft, sdrpp, trusdx, glue`
+`base, audio, hamlib, ardop, mercury, wsjtx, js8call, pat, uvpro, linbpq, paracon, voacap, predict, aircraft, sdrpp, trusdx, glue, radioicons, conky`
 
-It skips chattervox, APRS (yaac), Kiwix (offline Wikipedia, a very large download), and the conky desktop widget. You can add any of these later (see "Installing or updating one piece").
+It skips chattervox, APRS (yaac) and Kiwix (offline Wikipedia, a very large download). You can add any of these later (see "Installing or updating one piece").
 
 ---
 
@@ -70,7 +71,7 @@ It skips chattervox, APRS (yaac), Kiwix (offline Wikipedia, a very large downloa
 
 The Start Radio and Stop Radio icons run your own scripts, `~/radio/start_radio.sh` and `~/radio/stop_radio.sh`. They start JS8Call, then JS8Spotter, then the JS8-tracker map backend, for the QMX+.
 
-**The playbook does not touch `~/radio`.** The `launcher` role that used to write those scripts (with a truSDX/QMX picker) is switched off in `site.yml` and left out of `install-basic.sh`, because it overwrote the working scripts and broke JS8-tracker. The role is still in `roles/launcher/` as the starting point for a radio picker later.
+**The playbook never writes the scripts in `~/radio`.** The `radioicons` role only creates the folder and the two icons, and it leaves icons that are already on the desktop alone. The `launcher` role that used to write those scripts (with a truSDX/QMX picker) is switched off in `site.yml` and left out of `install-basic.sh`, because it overwrote the working scripts and broke JS8-tracker. The role is still in `roles/launcher/` as the starting point for a radio picker later.
 
 JS8-tracker map: open http://127.0.0.1:5000 in a browser while the radio is running.
 
@@ -283,7 +284,7 @@ ansible-playbook site.yml -K --tags js8call
 | `./install-basic.sh` | Re-runs the lean set. Safe to repeat any time. |
 
 Role names you can use with `--tags`:
-`base audio hamlib direwolf ardop wsjtx js8call fldigi pat linbpq paracon chattervox yaac sdrpp voacap predict aircraft kiwix trusdx uvpro mercury glue conky`
+`base audio hamlib direwolf ardop wsjtx js8call fldigi pat linbpq paracon chattervox yaac sdrpp voacap predict aircraft kiwix trusdx uvpro mercury glue radioicons conky`
 
 **Upgrading JS8Call:** the playbook skips the download if `/usr/local/bin/js8call` already exists. To get a newer release:
 

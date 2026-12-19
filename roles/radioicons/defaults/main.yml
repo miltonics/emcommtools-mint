@@ -1,0 +1,3 @@
+---
+# roles/radioicons/defaults/main.yml
+radioicons_radio_dir: "{{ radio_user_home }}/radio"

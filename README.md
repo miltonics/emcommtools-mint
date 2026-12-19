@@ -217,7 +217,8 @@ hamradio-mint-setup/
 │   ├── voacap/           # Propagation prediction
 │   ├── kiwix/            # Offline content
 │   ├── trusdx/           # (tr)uSDX driver
-│   └── glue/             # et-user, et-radio, et-mode, et-info, etc.
+│   ├── glue/             # et-user, et-radio, et-mode, et-info, etc.
+│   └── radioicons/       # ~/radio folder + Start/Stop Radio icons (no scripts)
 └── docs/
     └── ARDOP_NOTES.md    # Kernel tuning notes for ARDOP
 ```
