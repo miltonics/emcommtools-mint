@@ -16,6 +16,13 @@ pass() { echo -e "${GREEN}  PASS${NC}  $1"; ((PASS++)); }
 fail() { echo -e "${RED}  FAIL${NC}  $1"; ((FAIL++)); }
 warn() { echo -e "${YELLOW}  WARN${NC}  $1"; ((WARN++)); }
 
+# On a machine whose kernel leaves out the extra modules (GitHub's test
+# machines), CI sets ET_TEST_NO_KERNEL_EXTRAS=1 so missing kernel modules
+# are warnings there. On a real laptop they stay failures.
+kernel_extra_missing() {
+  if [ -n "$ET_TEST_NO_KERNEL_EXTRAS" ]; then warn "$1 (expected: this kernel has no extra modules)"; else fail "$1"; fi
+}
+
 section() {
   echo ""
   echo "── $1 ──────────────────────────────────────"
@@ -222,7 +229,7 @@ for mod in ax25 mkiss rfcomm; do
   if modinfo "$mod" >/dev/null 2>&1; then
     pass "kernel module available: $mod"
   else
-    fail "kernel module missing: $mod (install linux-modules-extra-$(uname -r))"
+    kernel_extra_missing "kernel module missing: $mod (install linux-modules-extra-$(uname -r))"
   fi
 done
 
@@ -232,7 +239,8 @@ else
   warn "bluetooth service not running — sudo systemctl start bluetooth"
 fi
 
-if bluetoothctl show 2>/dev/null | grep -q "Controller"; then
+# timeout: with no Bluetooth adapter, bluetoothctl can wait forever for one
+if timeout 5 bluetoothctl show 2>/dev/null | grep -q "Controller"; then
   pass "Bluetooth adapter present"
 else
   warn "no Bluetooth adapter seen (check: rfkill list)"
@@ -263,7 +271,7 @@ section "Audio"
 if aplay -l 2>/dev/null | grep -qi "loopback"; then
   pass "ALSA loopback device present"
 else
-  fail "ALSA loopback not found — check audio role"
+  kernel_extra_missing "ALSA loopback not found — check audio role"
 fi
 
 if lsmod | grep -q snd_aloop; then

@@ -55,6 +55,11 @@
   become_user: "{{ radio_user }}"
   environment:
     HOME: "{{ radio_user_home }}"
+    # Pin pipx to its normal per-user folders. Some systems set these
+    # system-wide (GitHub's test machines do), which would put rnodeconf
+    # somewhere et-rnode-flash-* and the test suite don't look.
+    PIPX_HOME: "{{ radio_user_home }}/.local/share/pipx"
+    PIPX_BIN_DIR: "{{ radio_user_home }}/.local/bin"
   when: rns_version not in (lora_rns_installed.stdout | default(''))
   changed_when: true
   tags: [lora]

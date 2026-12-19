@@ -1,0 +1,65 @@
+# Runs on every pull request (and pushes to main): installs the whole
+# playbook on a fresh, throwaway Ubuntu 24.04 machine from GitHub, the same
+# base as Linux Mint 22.3, then runs the post-install test suite.
+# Nothing here touches a real laptop. No radios are attached, so on-air
+# and USB checks still need real hardware.
+name: Playbook checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:   # lets you start a run by hand from the Actions tab
+
+jobs:
+  syntax:
+    name: Syntax check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Ansible
+        run: sudo apt-get update && sudo apt-get install -y ansible
+      - name: Check playbook syntax
+        run: ansible-playbook site.yml --syntax-check
+        env:
+          ANSIBLE_BECOME_ASK_PASS: "False"
+
+  install:
+    name: Full install on Ubuntu 24.04
+    needs: syntax
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Ansible
+        run: sudo apt-get update && sudo apt-get install -y ansible
+      - name: Check for the ALSA loopback module
+        # GitHub's cloud kernels (aws/azure) don't ship snd-aloop, and there's
+        # no sound hardware here anyway. If it's missing, skip just the
+        # loopback tasks (audio_alsa_loopback=false). Mint's kernel has it.
+        run: |
+          if modinfo snd-aloop >/dev/null 2>&1; then
+            echo "EXTRA_VARS=" >> "$GITHUB_ENV"
+          else
+            echo "snd-aloop not in this kernel; skipping the ALSA loopback tasks"
+            echo "EXTRA_VARS=-e audio_alsa_loopback=false" >> "$GITHUB_ENV"
+            echo "ET_TEST_NO_KERNEL_EXTRAS=1" >> "$GITHUB_ENV"
+          fi
+      - name: Run the playbook
+        run: ansible-playbook site.yml $EXTRA_VARS
+        env:
+          # The runner's sudo needs no password, so skip the -K prompt
+          ANSIBLE_BECOME_ASK_PASS: "False"
+          ANSIBLE_FORCE_COLOR: "1"
+          # GitHub's shared runners hit the anonymous API rate limit
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Run the playbook again (reports anything that changes twice)
+        run: |
+          ansible-playbook site.yml $EXTRA_VARS | tee second-run.log
+          grep -E "changed=[0-9]+" second-run.log
+        env:
+          ANSIBLE_BECOME_ASK_PASS: "False"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Run the test suite
+        timeout-minutes: 10
+        run: sudo --preserve-env=ET_TEST_NO_KERNEL_EXTRAS tests/run-test-suite.sh
