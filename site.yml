@@ -72,6 +72,10 @@
     - role: qttermtcp
       tags: [qttermtcp]
 
+    # --- LoRa boards: /dev/et-lora, Reticulum tools, offline RNode flashing ---
+    - role: lora
+      tags: [lora]
+
     - role: chattervox
       tags: [chattervox]
 

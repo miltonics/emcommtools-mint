@@ -1,0 +1,108 @@
+---
+# roles/lora/tasks/main.yml
+# LoRa boards for Reticulum (ETC R7: Heltec V4 plug-and-play, offline RNode
+# flashing for Heltec V4 and RAK4631).
+#
+# - udev rule: a supported board shows up as /dev/et-lora
+# - rns (Reticulum) from PyPI with pipx, for the radio user. That gives
+#   rnodeconf, the tool that turns a LoRa board into an RNode. pipx keeps each
+#   Python app in its own private folder, so nothing clashes with Mint's Python.
+# - RNode firmware saved ahead of time, so flashing works with no internet
+# - et-rnode-flash-heltec-v4 and et-rnode-flash-rak4631
+#
+# The rest of Reticulum (lxmd, NomadNet, MeshChat, et-reticulum) comes later
+# in its own role.
+
+- name: Install pipx and what rnodeconf's built-in flasher needs
+  ansible.builtin.apt:
+    name:
+      - pipx
+      - python-is-python3   # rnodeconf runs its flasher as "python"
+      - python3-serial      # the flasher talks to the board's serial port
+    state: present
+  tags: [lora]
+
+- name: Install the LoRa board udev rule (/dev/et-lora)
+  ansible.builtin.copy:
+    src: 76-et-lora.rules
+    dest: /etc/udev/rules.d/76-et-lora.rules
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload udev
+  tags: [lora]
+
+- name: Check installed Reticulum (rns) version
+  ansible.builtin.command: "{{ radio_user_home }}/.local/bin/rnsd --version"
+  register: lora_rns_installed
+  changed_when: false
+  failed_when: false
+  tags: [lora]
+
+- name: Make sure the radio user owns the folders pipx writes to
+  ansible.builtin.file:
+    path: "{{ radio_user_home }}/{{ item }}"
+    state: directory
+    owner: "{{ radio_user }}"
+    group: "{{ radio_user }}"
+    mode: "0755"
+  loop: [.local, .local/bin, .local/share, .local/state]
+  tags: [lora]
+
+- name: Install Reticulum (rns {{ rns_version }}) with pipx
+  ansible.builtin.command: "pipx install --force rns=={{ rns_version }}"
+  become: true
+  become_user: "{{ radio_user }}"
+  environment:
+    HOME: "{{ radio_user_home }}"
+  when: rns_version not in (lora_rns_installed.stdout | default(''))
+  changed_when: true
+  tags: [lora]
+
+- name: Create the offline RNode firmware folder
+  ansible.builtin.file:
+    path: "{{ radio_user_home }}/.config/rnodeconf/update/{{ rnode_firmware_version }}"
+    state: directory
+    owner: "{{ radio_user }}"
+    group: "{{ radio_user }}"
+    mode: "0755"
+  tags: [lora]
+
+- name: Download RNode firmware {{ rnode_firmware_version }} for offline flashing
+  ansible.builtin.get_url:
+    url: "https://github.com/markqvist/RNode_Firmware/releases/download/{{ rnode_firmware_version }}/{{ item.file }}"
+    dest: "{{ radio_user_home }}/.config/rnodeconf/update/{{ rnode_firmware_version }}/{{ item.file }}"
+    checksum: "sha256:{{ item.sha256 }}"
+    owner: "{{ radio_user }}"
+    group: "{{ radio_user }}"
+    mode: "0644"
+  loop: "{{ rnode_firmware }}"
+  loop_control:
+    label: "{{ item.file }}"
+  tags: [lora]
+
+- name: Write the firmware version files rnodeconf checks
+  ansible.builtin.copy:
+    dest: "{{ radio_user_home }}/.config/rnodeconf/update/{{ rnode_firmware_version }}/{{ item.file }}.version"
+    content: "{{ rnode_firmware_version }} {{ item.sha256 }}\n"
+    owner: "{{ radio_user }}"
+    group: "{{ radio_user }}"
+    mode: "0644"
+  loop: "{{ rnode_firmware }}"
+  loop_control:
+    label: "{{ item.file }}.version"
+  tags: [lora]
+
+- name: Install et-rnode-flash-heltec-v4 and et-rnode-flash-rak4631
+  ansible.builtin.template:
+    src: et-rnode-flash.j2
+    dest: "{{ hamradio_bin_dir }}/et-rnode-flash-{{ item.name }}"
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - { name: heltec-v4, board: "Heltec V4" }
+    - { name: rak4631, board: "RAK4631" }
+  loop_control:
+    label: "et-rnode-flash-{{ item.name }}"
+  tags: [lora]
