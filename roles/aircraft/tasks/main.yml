@@ -78,9 +78,14 @@
         dest: "{{ dump1090_src_dir }}"
         version: "{{ dump1090_commit }}"
 
+    # Newer compilers (GCC 15, Ubuntu 26.04 / Mint 27) default to the C23
+    # standard, where dump1090's old-style "void f()" signal handler no longer
+    # matches signal(). -std=gnu17 builds it the way older compilers did.
     - name: Build dump1090
       community.general.make:
         chdir: "{{ dump1090_src_dir }}"
+        params:
+          CFLAGS: "-std=gnu17 -O2 -g -Wall -W $(shell pkg-config --cflags librtlsdr)"
 
     - name: Install dump1090
       ansible.builtin.copy:
