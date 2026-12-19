@@ -105,6 +105,11 @@
     - role: glue
       tags: [glue]
 
+    # --- ~/radio folder + Start/Stop Radio icons (fresh installs) ---
+    # Creates the folder and icons only; never writes the scripts.
+    - role: radioicons
+      tags: [radioicons]
+
     # --- Start/Stop Radio launcher + desktop icons ---
     # Disabled on purpose: it overwrote the working scripts in ~/radio and
     # broke JS8-tracker startup. ~/radio is not managed by this playbook.

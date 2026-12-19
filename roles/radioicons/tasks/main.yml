@@ -1,0 +1,105 @@
+---
+# roles/radioicons/tasks/main.yml
+# Fresh-install helper for the hand-managed ~/radio folder.
+#
+# Creates ~/radio and ~/radio/logs and puts Start Radio / Stop Radio icons
+# on the desktop and in the app menu. It never writes start_radio.sh,
+# stop_radio.sh, js8-tracker or JS8Spotter: those are copied from the
+# working laptop (see docs/GUIDE.md). The launcher role, which did write them,
+# stays disabled.
+#
+# Safe to run on a working laptop: existing folders are left as they are
+# and existing desktop icons are not overwritten.
+
+- name: Create ~/radio and ~/radio/logs
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ radio_user }}"
+    group: "{{ radio_user }}"
+    mode: "0755"
+  loop:
+    - "{{ radioicons_radio_dir }}"
+    - "{{ radioicons_radio_dir }}/logs"
+  tags: [radioicons]
+
+- name: Find the desktop folder
+  ansible.builtin.command: xdg-user-dir DESKTOP
+  become: true
+  become_user: "{{ radio_user }}"
+  register: radioicons_desktop_dir
+  changed_when: false
+  failed_when: false
+  tags: [radioicons]
+
+- name: Set desktop path
+  ansible.builtin.set_fact:
+    radioicons_desktop: >-
+      {{ radioicons_desktop_dir.stdout
+         if (radioicons_desktop_dir.rc == 0
+             and radioicons_desktop_dir.stdout | length > 0
+             and radioicons_desktop_dir.stdout != radio_user_home)
+         else radio_user_home ~ '/Desktop' }}
+  tags: [radioicons]
+
+- name: Make sure the desktop folder exists
+  ansible.builtin.file:
+    path: "{{ radioicons_desktop }}"
+    state: directory
+    owner: "{{ radio_user }}"
+    group: "{{ radio_user }}"
+    mode: "0755"
+  tags: [radioicons]
+
+- name: Install Start Radio / Stop Radio desktop icons (only if missing)
+  ansible.builtin.template:
+    src: "{{ item }}.desktop.j2"
+    dest: "{{ radioicons_desktop }}/{{ item }}.desktop"
+    owner: "{{ radio_user }}"
+    group: "{{ radio_user }}"
+    mode: "0755"
+    force: false
+  loop:
+    - start-radio
+    - stop-radio
+  tags: [radioicons]
+
+- name: Add Start Radio / Stop Radio to the app menu
+  ansible.builtin.template:
+    src: "{{ item }}.desktop.j2"
+    dest: "/usr/share/applications/{{ item }}.desktop"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - start-radio
+    - stop-radio
+  tags: [radioicons]
+
+- name: Mark desktop icons as trusted (Cinnamon/Nemo)
+  ansible.builtin.command:
+    cmd: gio set "{{ radioicons_desktop }}/{{ item }}.desktop" metadata::trusted true
+  become: true
+  become_user: "{{ radio_user }}"
+  loop:
+    - start-radio
+    - stop-radio
+  changed_when: false
+  failed_when: false
+  tags: [radioicons]
+
+- name: Check for start_radio.sh
+  ansible.builtin.stat:
+    path: "{{ radioicons_radio_dir }}/start_radio.sh"
+  register: radioicons_start_script
+  tags: [radioicons]
+
+- name: Note if ~/radio still needs its scripts
+  ansible.builtin.debug:
+    msg: >-
+      The Start/Stop Radio icons are in place, but
+      {{ radioicons_radio_dir }}/start_radio.sh is not there yet.
+      Copy ~/radio from your working laptop (see docs/GUIDE.md) and the icons
+      will work.
+  when: not radioicons_start_script.stat.exists
+  tags: [radioicons]

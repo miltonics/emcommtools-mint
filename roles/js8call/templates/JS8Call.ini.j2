@@ -1,5 +1,7 @@
 # JS8Call.ini — managed by hamradio-mint-setup
 # Location: ~/.config/JS8Call.ini  (JS8Call-improved v2.4+)
+# Written only on a fresh install (the task uses force: false), so an
+# existing JS8Call setup is never overwritten.
 # Callsign and grid are written here by et-mode at each launch.
 # Audio devices are NOT set here — JS8Call-improved enumerates them
 # at first Settings > Audio open (Qt 6.9 FFmpeg backend, PipeWire required).
@@ -16,6 +18,19 @@ CATNetworkPort=4532
 CATNetworkServer=127.0.0.1
 PTTMethod=CAT
 SplitMode=None
+
+# Reporting, for JS8-tracker (~/radio/js8-tracker):
+#   JS8 JSON API on 127.0.0.1:2239, accepting requests so the tracker can
+#   send. In the GUI: Settings > Reporting > UDP Server API.
+UDPEnabled=true
+UDPServer=127.0.0.1
+UDPServerPort=2239
+AcceptUDPRequests=true
+#   WSJT-X format decode stream on 127.0.0.1:2237.
+#   In the GUI: Settings > Reporting > WSJT-X protocol.
+WSJTXProtocolEnabled=true
+WSJTXServer=127.0.0.1
+WSJTXServerPort=2237
 
 [Audio]
 # Leave blank — JS8Call-improved will enumerate PipeWire devices on first
