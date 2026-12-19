@@ -1,0 +1,36 @@
+#!/bin/bash
+# et-partyline-server: host a Partyline group-voice server
+# Managed by emcommtools-mint (roles/reticulum). Based on ETC R7's script.
+#
+# Needs Reticulum running first (et-reticulum in another terminal).
+# Server setups are ~/.config/partyline/config.blueprint.*.json; the chosen
+# one is copied to ~/.config/partyline/server.json. Edit a copy of the ETC
+# sample to make your own (room names, passwords, operator identities).
+{% raw %}
+CONF_DIR="${HOME}/.config/partyline"
+CONF="${CONF_DIR}/server.json"
+SERVER="${HOME}/.local/bin/partyline-server"
+
+die() { echo -e "\033[0;31m$*\033[0m"; exit 1; }
+
+[ -x "$SERVER" ] || die "partyline-server not found. Run the playbook with --tags reticulum."
+pgrep -u "$USER" -f "bin/partyline-server" >/dev/null && die "A Partyline server is already running."
+pgrep -u "$USER" -x rnsd >/dev/null || die "Reticulum isn't running. Start it first with: et-reticulum"
+
+options=(); files=(); i=1
+while IFS= read -r f; do
+  files[$i]="$f"
+  options+=("$i" "$f")
+  i=$((i + 1))
+done < <(cd "$CONF_DIR" 2>/dev/null && ls config.blueprint.* 2>/dev/null | sort)
+[ ${#files[@]} -gt 0 ] || die "No server blueprints in $CONF_DIR."
+
+choice=$(dialog --title "Partyline Server" --menu "Choose a server setup:" 15 60 10 \
+  "${options[@]}" 2>&1 >/dev/tty) || { clear; exit 1; }
+clear
+
+rm -f "$CONF"
+cp "${CONF_DIR}/${files[$choice]}" "$CONF"
+echo "Starting Partyline server with ${files[$choice]} (Ctrl+C to stop)..."
+exec "$SERVER"
+{% endraw %}

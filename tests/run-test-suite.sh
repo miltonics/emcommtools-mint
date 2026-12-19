@@ -63,7 +63,7 @@ fi
 # ── et-* commands ─────────────────────────────────────────────────────────────
 section "et-* Commands"
 
-for cmd in et-user et-radio et-mode et-info et-time et-trusdx et-winlink et-uv-pro et-kill-bt start-mercury et-bbs-server et-paracon et-qttermtcp et-rnode-flash-heltec-v4 et-rnode-flash-rak4631; do
+for cmd in et-user et-radio et-mode et-info et-time et-trusdx et-winlink et-uv-pro et-kill-bt start-mercury et-bbs-server et-paracon et-qttermtcp et-rnode-flash-heltec-v4 et-rnode-flash-rak4631 et-reticulum et-partyline-server et-meshchat; do
   if [ -x "/usr/local/bin/$cmd" ]; then
     pass "$cmd installed"
   else
@@ -208,6 +208,14 @@ if [ "$FW_COUNT" -ge 2 ]; then
 else
   fail "offline RNode firmware missing — re-run with --tags lora"
 fi
+for app in lxmd nomadnet partyline partyline-server; do
+  if [ -x "$LORA_HOME/.local/bin/$app" ]; then
+    pass "$app installed"
+  else
+    fail "$app missing — re-run with --tags reticulum"
+  fi
+done
+ls /opt/meshchat/ReticulumMeshChat-*.AppImage >/dev/null 2>&1 && pass "MeshChat AppImage present" || fail "MeshChat missing — re-run with --tags reticulum"
 if [ -e /dev/et-lora ]; then
   pass "LoRa board detected at /dev/et-lora"
 else

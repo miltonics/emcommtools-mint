@@ -1,0 +1,96 @@
+#!/bin/bash
+# et-reticulum: pick a Reticulum network "blueprint" and start rnsd
+# Managed by emcommtools-mint (roles/reticulum). Based on ETC R7's et-reticulum.
+#
+# Blueprints live in ~/.reticulum/config.blueprint.* (see README.md there).
+# The chosen one is copied to ~/.reticulum/config, then its {{ '{{TOKENS}}' }}
+# are filled in for this session:
+#   RNode (LoRa)   on if a board is at /dev/et-lora (Heltec V4, RAK4631)
+#   Packet (KISS)  on if a KISS port is up: /tmp/kisstnc, or the UV-PRO at
+#                  /dev/rfcomm0 (run "et-uv-pro connect serial" first)
+# Mercury and modem73 blueprints come later, with those interfaces.
+#
+# rnsd runs in this terminal as the shared instance. NomadNet, MeshChat,
+# Partyline and lxmd all use it. Ctrl+C stops it.
+
+STATE={{ hamradio_etc_dir }}/state
+{% raw %}
+CONF_DIR="${HOME}/.reticulum"
+CONF="${CONF_DIR}/config"
+LORA_DEV=/dev/et-lora
+TXPOWER_DEFAULT=17
+RNSD="${HOME}/.local/bin/rnsd"
+RNODECONF="${HOME}/.local/bin/rnodeconf"
+
+die() { echo -e "\033[0;31m$*\033[0m"; exit 1; }
+
+[ -x "$RNSD" ] || die "rnsd not found. Run the playbook with --tags lora,reticulum."
+pgrep -u "$USER" -x rnsd >/dev/null && die "rnsd is already running (stop it first, or just use it)."
+
+# shellcheck disable=SC1090
+[ -r "$STATE" ] && source "$STATE"
+
+# ── Pick a blueprint ──────────────────────────────────────────────────────────
+options=(); files=(); i=1
+while IFS= read -r f; do
+  files[$i]="$f"
+  options+=("$i" "${f#config.blueprint.}")
+  i=$((i + 1))
+done < <(cd "$CONF_DIR" 2>/dev/null && ls config.blueprint.* 2>/dev/null | sort)
+[ ${#files[@]} -gt 0 ] || die "No blueprints in $CONF_DIR. Run the playbook with --tags reticulum."
+
+choice=$(dialog --title "Reticulum" --menu "Choose a network setup:" 15 60 10 \
+  "${options[@]}" 2>&1 >/dev/tty) || { clear; exit 1; }
+clear
+BLUEPRINT="${CONF_DIR}/${files[$choice]}"
+
+# ── Work out which radio interfaces can be on ─────────────────────────────────
+KISS_PORT=/tmp/kisstnc
+KISS_ON=no
+if [ -e /tmp/kisstnc ]; then
+  KISS_ON=yes
+elif [ -e /dev/rfcomm0 ]; then
+  KISS_PORT=/dev/rfcomm0; KISS_ON=yes
+fi
+
+RNODE_ON=no
+TXPOWER=$TXPOWER_DEFAULT
+if [ -e "$LORA_DEV" ]; then
+  RNODE_ON=yes
+  echo "Asking the LoRa board for its max transmit power..."
+  p=$(timeout 20 "$RNODECONF" -i "$LORA_DEV" 2>/dev/null | awk -F': ' '/Max TX power/ {print $2}' | awk '{print $1}')
+  [[ "$p" =~ ^[0-9]+$ ]] && TXPOWER=$p
+  echo "  using ${TXPOWER} dBm"
+fi
+
+uses() { grep -q "$1" "$BLUEPRINT"; }
+if { uses AX25KISS && [ "$KISS_ON" = yes ]; } || { uses RNodeInterface && [ "$RNODE_ON" = yes ]; }; then
+  dialog --title "Note on Reticulum" --yesno \
+"Reticulum encrypts everything end to end. Encryption is not allowed on amateur radio bands in many countries, including the US. LoRa on 915 MHz under Part 15 is different. Check your rules before transmitting.\n\nStart anyway?" 0 0 \
+    || { clear; exit 1; }
+  clear
+fi
+
+if uses AX25KISS && [ "$KISS_ON" = no ]; then
+  echo "Note: no KISS port found, so packet is off. For the UV-PRO: et-uv-pro connect serial"
+fi
+if uses RNodeInterface && [ "$RNODE_ON" = no ]; then
+  echo "Note: no LoRa board at $LORA_DEV, so the RNode interface is off."
+fi
+
+# ── Write this session's config ───────────────────────────────────────────────
+rm -f "$CONF"
+cp "$BLUEPRINT" "$CONF"
+sed -i \
+  -e "s|{{ET_CALLSIGN}}|${CALLSIGN:-N0CALL}|g" \
+  -e "s|{{ET_RETICULUM_KISS_PORT}}|${KISS_PORT}|g" \
+  -e "s|{{ET_RETICULUM_INTERFACE_AX25KISS_ENABLED}}|${KISS_ON}|g" \
+  -e "s|{{ET_RETICULUM_INTERFACE_RNODE_ENABLED}}|${RNODE_ON}|g" \
+  -e "s|{{ET_RETICULUM_INTERFACE_RNODE_TXPOWER}}|${TXPOWER}|g" \
+  -e "s|{{ET_RETICULUM_INTERFACE_MERCURY_ENABLED}}|no|g" \
+  -e "s|{{ET_RETICULUM_INTERFACE_MODEM73_ENABLED}}|no|g" \
+  "$CONF"
+
+echo "Starting Reticulum with ${files[$choice]#config.blueprint.} (Ctrl+C to stop)..."
+exec "$RNSD"
+{% endraw %}
