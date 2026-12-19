@@ -1,0 +1,49 @@
+# Runs on every pull request (and pushes to main): installs the whole
+# playbook on a fresh, throwaway Ubuntu 24.04 machine from GitHub, the same
+# base as Linux Mint 22.3, then runs the post-install test suite.
+# Nothing here touches a real laptop. No radios are attached, so on-air
+# and USB checks still need real hardware.
+name: Playbook checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:   # lets you start a run by hand from the Actions tab
+
+jobs:
+  syntax:
+    name: Syntax check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Ansible
+        run: sudo apt-get update && sudo apt-get install -y ansible
+      - name: Check playbook syntax
+        run: ansible-playbook site.yml --syntax-check
+        env:
+          ANSIBLE_BECOME_ASK_PASS: "False"
+
+  install:
+    name: Full install on Ubuntu 24.04
+    needs: syntax
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Ansible
+        run: sudo apt-get update && sudo apt-get install -y ansible
+      - name: Run the playbook
+        run: ansible-playbook site.yml
+        env:
+          # The runner's sudo needs no password, so skip the -K prompt
+          ANSIBLE_BECOME_ASK_PASS: "False"
+          ANSIBLE_FORCE_COLOR: "1"
+      - name: Run the playbook again (should change nothing)
+        run: |
+          ansible-playbook site.yml | tee second-run.log
+          grep -E "changed=[0-9]+" second-run.log
+        env:
+          ANSIBLE_BECOME_ASK_PASS: "False"
+      - name: Run the test suite
+        run: sudo tests/run-test-suite.sh
