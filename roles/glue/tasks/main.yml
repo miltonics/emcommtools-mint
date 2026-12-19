@@ -181,6 +181,13 @@
       [ -d ~/.config/WSJT-X ] && cp -r ~/.config/WSJT-X  "$BACKUP_DIR/"
       [ -d ~/.fldigi ]         && cp -r ~/.fldigi          "$BACKUP_DIR/"
       [ -d ~/linbpq ]          && cp    ~/linbpq/bpq32.cfg "$BACKUP_DIR/" 2>/dev/null
+      # JS8Call message history (ALL.TXT, DIRECTED.TXT, inbox.db3), as in ETC R7
+      if [ -d ~/.local/share/JS8Call ]; then
+        mkdir -p "$BACKUP_DIR/JS8Call-data"
+        for f in ALL.TXT DIRECTED.TXT inbox.db3; do
+          [ -f ~/.local/share/JS8Call/"$f" ] && cp ~/.local/share/JS8Call/"$f" "$BACKUP_DIR/JS8Call-data/"
+        done
+      fi
       tar -czf "${BACKUP_DIR}.tar.gz" -C "$(dirname $BACKUP_DIR)" "$(basename $BACKUP_DIR)"
       rm -rf "$BACKUP_DIR"
       echo "Backup saved: ${BACKUP_DIR}.tar.gz"
@@ -208,6 +215,10 @@
       [ -d "$TMPDIR/$BACKUP/WSJT-X" ]    && cp -r "$TMPDIR/$BACKUP/WSJT-X"  ~/.config/
       [ -d "$TMPDIR/$BACKUP/.fldigi" ]    && cp -r "$TMPDIR/$BACKUP/.fldigi" ~/
       [ -f "$TMPDIR/$BACKUP/bpq32.cfg" ]  && cp    "$TMPDIR/$BACKUP/bpq32.cfg" ~/linbpq/
+      if [ -d "$TMPDIR/$BACKUP/JS8Call-data" ]; then
+        mkdir -p ~/.local/share/JS8Call
+        cp "$TMPDIR/$BACKUP/JS8Call-data/"* ~/.local/share/JS8Call/
+      fi
       rm -rf "$TMPDIR"
       echo "Restore complete."
     owner: root
