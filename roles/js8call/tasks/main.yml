@@ -50,8 +50,7 @@
   ansible.builtin.uri:
     url: https://api.github.com/repos/JS8Call-improved/JS8Call-improved/releases/latest
     return_content: true
-    headers:
-      Accept: "application/vnd.github.v3+json"
+    headers: "{{ github_api_headers }}"
   register: js8call_release
   when:
     - js8call_install_method == "appimage"

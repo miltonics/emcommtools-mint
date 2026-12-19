@@ -13,6 +13,7 @@
   ansible.builtin.uri:
     url: https://api.github.com/repos/la5nta/pat/releases/latest
     return_content: true
+    headers: "{{ github_api_headers }}"
   register: pat_release
   when: pat_check.rc != 0
   tags: [pat]

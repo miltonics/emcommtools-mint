@@ -19,8 +19,7 @@
   ansible.builtin.uri:
     url: https://api.github.com/repos/pflarue/ardop/releases/latest
     return_content: true
-    headers:
-      Accept: "application/vnd.github.v3+json"
+    headers: "{{ github_api_headers }}"
   register: ardopcf_release
   when: not ardopc_stat.stat.exists
   tags: [ardop]
