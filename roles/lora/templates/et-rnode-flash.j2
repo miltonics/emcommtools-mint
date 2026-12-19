@@ -1,0 +1,25 @@
+#!/bin/bash
+# et-rnode-flash-{{ item.name }}: turn a {{ item.board }} LoRa board into an RNode
+# Managed by emcommtools-mint (roles/lora). Same as ETC R7's script.
+#
+# Works offline: uses RNode firmware {{ rnode_firmware_version }}, saved in
+# ~/.config/rnodeconf/update/ when the playbook ran.
+#
+# Plug the board in with a USB data cable first. If it shows up as
+# /dev/et-lora, that port is used; otherwise rnodeconf asks which port.
+
+FW_VERSION="{{ rnode_firmware_version }}"
+{% raw %}
+RNODECONF="${HOME}/.local/bin/rnodeconf"
+command -v rnodeconf >/dev/null && RNODECONF="$(command -v rnodeconf)"
+[ -x "$RNODECONF" ] || { echo "rnodeconf not found. Run the playbook with --tags lora."; exit 1; }
+
+PORT=""
+[ -e /dev/et-lora ] && PORT=/dev/et-lora
+
+exec "$RNODECONF" $PORT \
+  --autoinstall \
+  --nocheck \
+  --fw-version "$FW_VERSION" \
+  --baud-flash 115200
+{% endraw %}

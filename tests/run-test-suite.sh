@@ -56,7 +56,7 @@ fi
 # ── et-* commands ─────────────────────────────────────────────────────────────
 section "et-* Commands"
 
-for cmd in et-user et-radio et-mode et-info et-time et-trusdx et-winlink et-uv-pro et-kill-bt start-mercury et-bbs-server et-paracon; do
+for cmd in et-user et-radio et-mode et-info et-time et-trusdx et-winlink et-uv-pro et-kill-bt start-mercury et-bbs-server et-paracon et-qttermtcp et-rnode-flash-heltec-v4 et-rnode-flash-rak4631; do
   if [ -x "/usr/local/bin/$cmd" ]; then
     pass "$cmd installed"
   else
@@ -183,6 +183,28 @@ if /usr/local/bin/mercury -V >/dev/null 2>&1; then
   pass "mercury runs: $(/usr/local/bin/mercury -V 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | tail -1)"
 else
   fail "mercury does not run — re-run with --tags mercury"
+fi
+
+# ── LoRa / RNode ──────────────────────────────────────────────────────────────
+section "LoRa / RNode"
+
+LORA_HOME="$(getent passwd "${SUDO_USER:-$USER}" | cut -d: -f6)"
+if [ -x "$LORA_HOME/.local/bin/rnodeconf" ]; then
+  pass "rnodeconf installed: $("$LORA_HOME/.local/bin/rnsd" --version 2>/dev/null)"
+else
+  fail "rnodeconf missing — re-run with --tags lora"
+fi
+[ -f /etc/udev/rules.d/76-et-lora.rules ] && pass "LoRa udev rule present" || fail "LoRa udev rule missing"
+FW_COUNT=$(ls "$LORA_HOME"/.config/rnodeconf/update/*/rnode_firmware_*.zip 2>/dev/null | wc -l)
+if [ "$FW_COUNT" -ge 2 ]; then
+  pass "offline RNode firmware cached ($FW_COUNT files)"
+else
+  fail "offline RNode firmware missing — re-run with --tags lora"
+fi
+if [ -e /dev/et-lora ]; then
+  pass "LoRa board detected at /dev/et-lora"
+else
+  warn "No LoRa board plugged in (/dev/et-lora) — plug in a Heltec V4 to test"
 fi
 
 # ── UV-PRO Bluetooth packet ───────────────────────────────────────────────────
