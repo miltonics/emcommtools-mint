@@ -1,0 +1,81 @@
+#!/bin/bash
+# et-qttermtcp: start QtTermTCP, the second BBS client (ETC's "BBS Client 2")
+# Managed by emcommtools-mint (roles/qttermtcp)
+#
+#   et-qttermtcp            Asks which modem to use
+#   et-qttermtcp direwolf   1200 baud sound card packet through Direwolf (AGWPE)
+#   et-qttermtcp mercury    Mercury HF modem (VARA-style TNC)
+#
+# In QtTermTCP: pick the AGW or VARA tab, then Connect to a node or BBS.
+# QtTermTCP reads QtTermTCP.ini from the folder it starts in, so this
+# script starts it from ~/.config.
+
+STATE={{ hamradio_etc_dir }}/state
+{% raw %}
+CFG_DIR="${HOME}/.config"
+CFG="${CFG_DIR}/QtTermTCP.ini"
+
+die() { echo -e "\033[0;31m$*\033[0m"; exit 1; }
+
+# Set KEY=VALUE in QtTermTCP.ini, adding the line if it is missing
+set_key() {
+  if grep -q "^$1=" "$CFG"; then
+    sed -i "s|^$1=.*|$1=$2|" "$CFG"
+  else
+    sed -i "/^\[General\]/a $1=$2" "$CFG"
+  fi
+}
+
+start_service() {
+  local svc="$1" timeout="${2:-10}" count=0
+  systemctl is-active --quiet "$svc" 2>/dev/null && return 0
+  echo "Starting $svc..."
+  sudo systemctl start "$svc" || die "$svc did not start."
+  until systemctl is-active --quiet "$svc" 2>/dev/null; do
+    sleep 1
+    count=$((count + 1))
+    [ "$count" -ge "$timeout" ] && die "$svc did not start within ${timeout}s."
+  done
+}
+
+# shellcheck disable=SC1090
+[ -r "$STATE" ] && source "$STATE"
+if [ -z "$CALLSIGN" ] || [ "$CALLSIGN" = "N0CALL" ]; then
+  die "No callsign set. Run 'et-user' first."
+fi
+command -v QtTermTCP >/dev/null || die "QtTermTCP is not installed. Run the playbook with --tags qttermtcp."
+[ -f "$CFG" ] || die "$CFG is missing. Run the playbook with --tags qttermtcp."
+
+M="$1"
+if [ -z "$M" ]; then
+  echo "Which modem?"
+  echo "  1) 1200 baud packet through Direwolf (VHF/UHF)"
+  echo "  2) Mercury (HF)"
+  read -r -p "Choice [1]: " c
+  case "$c" in 2) M=mercury ;; *) M=direwolf ;; esac
+fi
+
+case "$M" in
+  direwolf)
+    start_service direwolf
+    set_key AGWEnable 1
+    ;;
+  mercury)
+    start_service mercury 15
+    set_key VARAEnable 1
+    set_key VARAHF 1
+    set_key VARAFM 0
+    ;;
+  *) die "Unknown modem '$M'. Use direwolf or mercury." ;;
+esac
+
+# Callsign everywhere QtTermTCP asks for one; file transfers land in Downloads
+set_key MYCALL "$CALLSIGN"
+set_key AGWTermCall "$CALLSIGN"
+set_key VARATermCall "$CALLSIGN"
+set_key YAPPPath "${HOME}/Downloads"
+
+echo "Starting QtTermTCP ($M) as $CALLSIGN..."
+cd "$CFG_DIR" || die "Cannot open $CFG_DIR"
+nohup QtTermTCP >/dev/null 2>&1 &
+{% endraw %}

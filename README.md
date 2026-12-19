@@ -210,6 +210,7 @@ hamradio-mint-setup/
 │   ├── uvpro/            # BTECH UV-PRO Bluetooth KISS TNC (et-uv-pro)
 │   ├── linbpq/           # Packet node + BBS (et-bbs-server)
 │   ├── paracon/          # Packet BBS client (et-paracon)
+│   ├── qttermtcp/        # Packet/Mercury BBS client 2 (et-qttermtcp)
 │   ├── mercury/          # Mercury HF modem
 │   ├── chattervox/       # AX.25 chat
 │   ├── yaac/             # APRS client
@@ -263,7 +264,7 @@ will not work until ETC updates.
 
 Broken now:
 - [x] `linbpq_html_url` in group_vars/all.yml pointed at cantab.net (HTTP 403); now uses the copy in the ETC R7 GitHub release (PR #2)
-- [ ] et-mode offers QtTermTCP (option 6) but no role installs it; add a role (binary from the R7 GitHub release, since cantab.net is down)
+- [x] et-mode offers QtTermTCP (option 6) but no role installs it; now the `qttermtcp` role installs the 32-bit binary from the R7 GitHub release
 
 New roles:
 - [ ] `reticulum` role: rnsd 1.6.0, lxmd, MeshChat, NomadNet, `et-reticulum` (start a shared instance)
@@ -275,7 +276,7 @@ New roles:
 - [ ] Mercury and modem73 as Reticulum interfaces in `et-reticulum`
 
 Parity fixes:
-- [ ] Mercury HF in QtTermTCP (BBS client 2), after QtTermTCP is installed
+- [x] Mercury HF in QtTermTCP (BBS client 2): `et-qttermtcp mercury`
 - [ ] base role: disable the `algif_aead` kernel module (CVE-2026-31431)
 - [ ] linbpq: set retry count to 10 on the 1200 baud packet port
 - [ ] et-user-backup: add `~/.local/share/JS8Call/` (ALL.TXT, DIRECTED.TXT, inbox.db3), `~/.reticulum`, `~/.lxmd`, `~/.reticulum-meshchat`, `~/.nomadnetwork`, `~/.config/partyline`

@@ -40,6 +40,7 @@ check_bin pat
 check_bin fldigi
 check_bin flrig
 check_bin paracon
+check_bin QtTermTCP
 check_bin voacapl
 check_bin sdrpp
 check_bin mercury
