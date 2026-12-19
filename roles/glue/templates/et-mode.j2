@@ -162,10 +162,8 @@ case "$SEL" in
     et-paracon
     ;;
 
-  6) # QtTermTCP
-    start_and_wait_for_service direwolf
-    echo "Starting QtTermTCP..."
-    nohup qttermtcp >/dev/null 2>&1 &
+  6) # QtTermTCP (asks Direwolf packet or Mercury HF)
+    et-qttermtcp
     ;;
 
   7) # LinBPQ node + BBS (asks UV-PRO or Direwolf)

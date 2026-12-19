@@ -65,6 +65,12 @@ linbpq_http_port: 8012
 # --- Paracon (packet terminal / BBS client) ---
 paracon_version: "1.3.0"
 
+# --- QtTermTCP (BBS client 2) ---
+# A 32-bit (i386) program, so its role turns on Ubuntu's i386 packages for the
+# Qt libraries it needs. cantab.net is down; this is ETC's copy in its R7 release.
+qttermtcp_url: "https://github.com/thetechprepper/emcomm-tools-os-community/releases/download/emcomm-tools-os-community-20261027-r7-build34/QtTermTCP"
+qttermtcp_install_dir: "/opt/qttermtcp"
+
 # --- (tr)uSDX ---
 # Set to true to install the miltonics truSDX-Linux driver
 trusdx_install: true

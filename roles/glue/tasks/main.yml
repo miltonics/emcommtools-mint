@@ -232,7 +232,7 @@
       pkill -f "flrig"      2>/dev/null && echo "  stopped: flrig"
       pkill -f "yaac"       2>/dev/null && echo "  stopped: yaac"
       pkill -f "paracon"    2>/dev/null && echo "  stopped: paracon"
-      pkill -f "qttermtcp"  2>/dev/null && echo "  stopped: qttermtcp"
+      pkill -if "qttermtcp" 2>/dev/null && echo "  stopped: qttermtcp"
       pkill -f "chattervox" 2>/dev/null && echo "  stopped: chattervox"
       pkill -f "pat .*http" 2>/dev/null && echo "  stopped: pat"
 

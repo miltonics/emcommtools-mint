@@ -68,6 +68,10 @@
     - role: paracon
       tags: [paracon]
 
+    # --- QtTermTCP (BBS client 2: Direwolf packet or Mercury HF) ---
+    - role: qttermtcp
+      tags: [qttermtcp]
+
     - role: chattervox
       tags: [chattervox]
 

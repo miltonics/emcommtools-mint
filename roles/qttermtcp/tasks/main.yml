@@ -1,0 +1,105 @@
+---
+# roles/qttermtcp/tasks/main.yml
+# QtTermTCP: packet and VARA-style BBS terminal by John Wiseman G8BPQ.
+# ETC R7 calls it "BBS Client 2". It talks AGWPE to Direwolf (sound card
+# packet) and the VARA TNC protocol to Mercury (HF). et-qttermtcp picks the
+# path and starts it.
+#
+# The only build ETC ships is 32-bit (i386), so this role turns on Ubuntu's
+# i386 package support and installs the 32-bit Qt 5 libraries it needs.
+# Mint 22.3 (Ubuntu Noble) still carries these.
+
+- name: Check which extra CPU architectures dpkg knows
+  ansible.builtin.command: dpkg --print-foreign-architectures
+  register: qttermtcp_foreign_arch
+  changed_when: false
+  tags: [qttermtcp]
+
+- name: Turn on i386 packages (QtTermTCP is a 32-bit program)
+  ansible.builtin.command: dpkg --add-architecture i386
+  when: "'i386' not in qttermtcp_foreign_arch.stdout_lines"
+  changed_when: true
+  tags: [qttermtcp]
+
+- name: Install QtTermTCP's 32-bit runtime libraries
+  ansible.builtin.apt:
+    name:
+      - libqt5core5t64:i386
+      - libqt5gui5t64:i386
+      - libqt5widgets5t64:i386
+      - libqt5network5t64:i386
+      - libqt5multimedia5:i386
+      - libqt5multimedia5-plugins:i386
+      - libqt5serialport5:i386
+      - libgl1:i386
+    state: present
+    update_cache: true
+  tags: [qttermtcp]
+
+- name: Create QtTermTCP install directory
+  ansible.builtin.file:
+    path: "{{ qttermtcp_install_dir }}/bin"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  tags: [qttermtcp]
+
+- name: Download QtTermTCP
+  ansible.builtin.get_url:
+    url: "{{ qttermtcp_url }}"
+    dest: "{{ qttermtcp_install_dir }}/bin/QtTermTCP"
+    owner: root
+    group: root
+    mode: "0755"
+  tags: [qttermtcp]
+
+- name: Put QtTermTCP on the PATH
+  ansible.builtin.file:
+    src: "{{ qttermtcp_install_dir }}/bin/QtTermTCP"
+    dest: "{{ hamradio_bin_dir }}/QtTermTCP"
+    state: link
+  tags: [qttermtcp]
+
+- name: Check that QtTermTCP finds all its libraries
+  ansible.builtin.shell: "ldd {{ qttermtcp_install_dir }}/bin/QtTermTCP | grep 'not found' || true"
+  register: qttermtcp_ldd
+  changed_when: false
+  failed_when: qttermtcp_ldd.stdout | length > 0
+  tags: [qttermtcp]
+
+- name: Write a starting QtTermTCP config (kept if you already have one)
+  ansible.builtin.copy:
+    src: QtTermTCP.ini
+    dest: "{{ radio_user_home }}/.config/QtTermTCP.ini"
+    owner: "{{ radio_user }}"
+    group: "{{ radio_user }}"
+    mode: "0644"
+    force: false
+  tags: [qttermtcp]
+
+- name: Install et-qttermtcp (point QtTermTCP at Direwolf or Mercury and start it)
+  ansible.builtin.template:
+    src: et-qttermtcp.j2
+    dest: "{{ hamradio_bin_dir }}/et-qttermtcp"
+    owner: root
+    group: root
+    mode: "0755"
+  tags: [qttermtcp]
+
+- name: Add "Packet BBS client 2 (QtTermTCP)" to the app menu
+  ansible.builtin.copy:
+    dest: /usr/share/applications/et-qttermtcp.desktop
+    content: |
+      [Desktop Entry]
+      Type=Application
+      Name=Packet BBS client 2 (QtTermTCP)
+      Comment=Connect to packet or Mercury HF BBSs
+      Exec=et-qttermtcp
+      Icon=utilities-terminal
+      Terminal=true
+      Categories=HamRadio;Network;
+    owner: root
+    group: root
+    mode: "0644"
+  tags: [qttermtcp]
