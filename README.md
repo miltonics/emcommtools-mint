@@ -211,6 +211,7 @@ hamradio-mint-setup/
 │   ├── linbpq/           # Packet node + BBS (et-bbs-server)
 │   ├── paracon/          # Packet BBS client (et-paracon)
 │   ├── qttermtcp/        # Packet/Mercury BBS client 2 (et-qttermtcp)
+│   ├── lora/             # Heltec V4 / RAK4631: /dev/et-lora, rns, et-rnode-flash-*
 │   ├── mercury/          # Mercury HF modem
 │   ├── chattervox/       # AX.25 chat
 │   ├── yaac/             # APRS client
@@ -269,8 +270,8 @@ Broken now:
 
 New roles:
 - [ ] `reticulum` role: rnsd 1.6.0, lxmd, MeshChat, NomadNet, `et-reticulum` (start a shared instance)
-- [ ] `et-rnode-flash-heltec-v4` (offline RNode flashing; also RAK4631) and Heltec V4 plug-and-play
-- [ ] Heltec V4 udev rule: copy ETC's `76-et-lora.rules` (USB 303a:1001, makes `/dev/et-lora`)
+- [x] `et-rnode-flash-heltec-v4` (offline RNode flashing; also RAK4631) and Heltec V4 plug-and-play: `lora` role
+- [x] Heltec V4 udev rule: ETC's `76-et-lora.rules` (USB 303a:1001, makes `/dev/et-lora`); LilyGO line disabled because it shares the truSDX's USB id
 - [ ] Partyline voice app and `et-partyline-server`
 - [ ] `xara` role (Winlink HF/FM modem, 0.1.x) with `winlink-xara-hf` and `winlink-xara-fm` in et-mode and et-winlink; include R7's VOX workaround
 - [ ] `et-wwv` and a `time-wwv` et-mode entry (sync clock from WWV/WWVH, off-grid time source)
