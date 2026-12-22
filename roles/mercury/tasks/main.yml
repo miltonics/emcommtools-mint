@@ -47,9 +47,13 @@
   when: mercury_needs_build
   tags: [mercury]
 
+# -mno-sse4.2: Mercury's bundled ffbase code uses a variable it never defines
+# (_ffcpu_features) whenever SSE4.2 is on at compile time. Ubuntu 26.04's
+# compiler (Mint 27) turns SSE4.2 on by default, so the link fails there.
+# Turning it off builds the same code as on Ubuntu 24.04 / Mint 22.
 - name: Build Mercury (a few minutes)
   ansible.builtin.shell:
-    cmd: "make clean >/dev/null 2>&1; make -j{{ ansible_facts['processor_vcpus'] | default(2) }}"
+    cmd: "make clean >/dev/null 2>&1; make -j{{ ansible_facts['processor_vcpus'] | default(2) }} CC='gcc -mno-sse4.2'"
     chdir: "{{ mercury_src_dir }}"
   when: mercury_needs_build
   changed_when: true
