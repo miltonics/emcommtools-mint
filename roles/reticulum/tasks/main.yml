@@ -1,0 +1,175 @@
+---
+# roles/reticulum/tasks/main.yml
+# Reticulum apps from ETC R7, on top of the lora role (which installs rns):
+#   lxmd       LXMF message router (store-and-forward for messages)
+#   NomadNet   text-mode messaging and pages
+#   MeshChat   browser-style messaging app (ETC's fork, AppImage)
+#   Partyline  group voice, plus et-partyline-server to host one
+#   et-reticulum  pick a "blueprint" network setup and start rnsd
+#
+# Python apps go in with pipx for the radio user, each in its own private
+# folder, on Mint's Python. ETC builds a separate Python 3.11 instead.
+
+- name: Install what the Reticulum apps need from apt
+  ansible.builtin.apt:
+    name:
+      - pipx
+      - python3-tk   # Partyline's window
+      - libpulse0    # Partyline's audio (PipeWire provides the Pulse API)
+      - libfuse2t64  # runs the MeshChat AppImage
+      - dialog       # et-reticulum and et-partyline-server menus
+      - jq
+    state: present
+  tags: [reticulum]
+
+- name: Make sure the radio user owns the folders pipx writes to
+  ansible.builtin.file:
+    path: "{{ radio_user_home }}/{{ item }}"
+    state: directory
+    owner: "{{ radio_user }}"
+    group: "{{ radio_user }}"
+    mode: "0755"
+  loop: [.local, .local/bin, .local/share, .local/state]
+  tags: [reticulum]
+
+- name: List the radio user's pipx apps
+  ansible.builtin.command: pipx list --short
+  become: true
+  become_user: "{{ radio_user }}"
+  environment: &pipx_env
+    HOME: "{{ radio_user_home }}"
+    PIPX_HOME: "{{ radio_user_home }}/.local/share/pipx"
+    PIPX_BIN_DIR: "{{ radio_user_home }}/.local/bin"
+  register: reticulum_pipx_list
+  changed_when: false
+  failed_when: false
+  tags: [reticulum]
+
+- name: Install Reticulum apps with pipx
+  ansible.builtin.command: "pipx install --force {{ item.pkg }}=={{ item.version }}"
+  become: true
+  become_user: "{{ radio_user }}"
+  environment: *pipx_env
+  loop:
+    - { pkg: lxmf, version: "{{ lxmf_version }}" }
+    - { pkg: nomadnet, version: "{{ nomadnet_version }}" }
+    - { pkg: partyline, version: "{{ partyline_version }}" }
+  loop_control:
+    label: "{{ item.pkg }} {{ item.version }}"
+  when: (item.pkg ~ ' ' ~ item.version) not in reticulum_pipx_list.stdout_lines
+  changed_when: true
+  tags: [reticulum]
+
+# ── Starting configs (kept if you already have your own) ──────────────────────
+
+- name: Create Reticulum, NomadNet and Partyline config folders
+  ansible.builtin.file:
+    path: "{{ radio_user_home }}/{{ item }}"
+    state: directory
+    owner: "{{ radio_user }}"
+    group: "{{ radio_user }}"
+    mode: "0700"
+  loop: [.reticulum, .nomadnetwork, .config/partyline]
+  tags: [reticulum]
+
+- name: Copy ETC's Reticulum blueprints (et-reticulum picks one)
+  ansible.builtin.copy:
+    src: "blueprints/{{ item }}"
+    dest: "{{ radio_user_home }}/.reticulum/{{ item }}"
+    owner: "{{ radio_user }}"
+    group: "{{ radio_user }}"
+    mode: "0600"
+    force: false
+  loop:
+    - README.md
+    - config.blueprint.internet-client-only-node
+    - config.blueprint.local-network-only-node
+    - config.blueprint.packet-only-node
+    - config.blueprint.permanent-transport-node
+    - config.blueprint.rnode-only-node
+  tags: [reticulum]
+
+- name: Write a starting NomadNet config
+  ansible.builtin.copy:
+    src: nomadnet-config
+    dest: "{{ radio_user_home }}/.nomadnetwork/config"
+    owner: "{{ radio_user }}"
+    group: "{{ radio_user }}"
+    mode: "0600"
+    force: false
+  tags: [reticulum]
+
+- name: Copy ETC's sample Partyline server blueprint
+  ansible.builtin.copy:
+    src: config.blueprint.etc-sample-server.json
+    dest: "{{ radio_user_home }}/.config/partyline/config.blueprint.etc-sample-server.json"
+    owner: "{{ radio_user }}"
+    group: "{{ radio_user }}"
+    mode: "0600"
+    force: false
+  tags: [reticulum]
+
+# ── MeshChat (AppImage) ───────────────────────────────────────────────────────
+
+- name: Create MeshChat install directory
+  ansible.builtin.file:
+    path: "{{ meshchat_install_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  tags: [reticulum]
+
+- name: Download MeshChat {{ meshchat_version }}
+  ansible.builtin.get_url:
+    url: "https://github.com/thetechprepper/reticulum-meshchat/releases/download/{{ meshchat_version }}/ReticulumMeshChat-v{{ meshchat_version }}-linux.AppImage"
+    dest: "{{ meshchat_install_dir }}/ReticulumMeshChat-v{{ meshchat_version }}-linux.AppImage"
+    owner: root
+    group: root
+    mode: "0755"
+  tags: [reticulum]
+
+- name: Download the MeshChat icon
+  ansible.builtin.get_url:
+    url: "https://raw.githubusercontent.com/thetechprepper/reticulum-meshchat/master/logo/logo-chat-bubble.png"
+    dest: "{{ meshchat_install_dir }}/logo-chat-bubble.png"
+    owner: root
+    group: root
+    mode: "0644"
+  tags: [reticulum]
+
+# ── Commands and menu entries ─────────────────────────────────────────────────
+
+- name: Install et-reticulum, et-partyline-server and et-meshchat
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ hamradio_bin_dir }}/{{ item }}"
+    owner: root
+    group: root
+    mode: "0755"
+  loop: [et-reticulum, et-partyline-server, et-meshchat]
+  tags: [reticulum]
+
+- name: Add Reticulum apps to the app menu
+  ansible.builtin.copy:
+    dest: "/usr/share/applications/{{ item.file }}"
+    content: |
+      [Desktop Entry]
+      Type=Application
+      Name={{ item.name }}
+      Comment={{ item.comment }}
+      Exec={{ item.exec }}
+      Icon={{ item.icon }}
+      Terminal={{ item.terminal }}
+      Categories=HamRadio;Network;
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - { file: et-reticulum.desktop, name: "Reticulum (start network)", comment: "Pick a Reticulum setup and start rnsd", exec: et-reticulum, icon: network-wireless, terminal: "true" }
+    - { file: et-nomadnet.desktop, name: "NomadNet", comment: "Reticulum messaging and pages (text mode)", exec: "{{ radio_user_home }}/.local/bin/nomadnet", icon: utilities-terminal, terminal: "true" }
+    - { file: et-meshchat.desktop, name: "MeshChat", comment: "Reticulum messaging", exec: et-meshchat, icon: "{{ meshchat_install_dir }}/logo-chat-bubble.png", terminal: "false" }
+    - { file: et-partyline.desktop, name: "Partyline", comment: "Group voice over Reticulum", exec: "{{ radio_user_home }}/.local/bin/partyline", icon: audio-headset, terminal: "false" }
+  loop_control:
+    label: "{{ item.name }}"
+  tags: [reticulum]

@@ -76,6 +76,10 @@
     - role: lora
       tags: [lora]
 
+    # --- Reticulum apps: lxmd, NomadNet, MeshChat, Partyline, et-reticulum ---
+    - role: reticulum
+      tags: [reticulum]
+
     - role: chattervox
       tags: [chattervox]
 

@@ -181,6 +181,13 @@
       [ -d ~/.config/WSJT-X ] && cp -r ~/.config/WSJT-X  "$BACKUP_DIR/"
       [ -d ~/.fldigi ]         && cp -r ~/.fldigi          "$BACKUP_DIR/"
       [ -d ~/linbpq ]          && cp    ~/linbpq/bpq32.cfg "$BACKUP_DIR/" 2>/dev/null
+      # Reticulum identities, messages and settings, as in ETC R7
+      for d in .reticulum .lxmd .reticulum-meshchat .nomadnetwork .config/partyline; do
+        if [ -d ~/"$d" ]; then
+          mkdir -p "$BACKUP_DIR/reticulum/$(dirname "$d")"
+          cp -r ~/"$d" "$BACKUP_DIR/reticulum/$d"
+        fi
+      done
       # JS8Call message history (ALL.TXT, DIRECTED.TXT, inbox.db3), as in ETC R7
       if [ -d ~/.local/share/JS8Call ]; then
         mkdir -p "$BACKUP_DIR/JS8Call-data"
@@ -215,6 +222,9 @@
       [ -d "$TMPDIR/$BACKUP/WSJT-X" ]    && cp -r "$TMPDIR/$BACKUP/WSJT-X"  ~/.config/
       [ -d "$TMPDIR/$BACKUP/.fldigi" ]    && cp -r "$TMPDIR/$BACKUP/.fldigi" ~/
       [ -f "$TMPDIR/$BACKUP/bpq32.cfg" ]  && cp    "$TMPDIR/$BACKUP/bpq32.cfg" ~/linbpq/
+      if [ -d "$TMPDIR/$BACKUP/reticulum" ]; then
+        cp -r "$TMPDIR/$BACKUP/reticulum/." ~/
+      fi
       if [ -d "$TMPDIR/$BACKUP/JS8Call-data" ]; then
         mkdir -p ~/.local/share/JS8Call
         cp "$TMPDIR/$BACKUP/JS8Call-data/"* ~/.local/share/JS8Call/

@@ -1,0 +1,4 @@
+#!/bin/bash
+# et-meshchat: start MeshChat (Reticulum messaging)
+# Managed by emcommtools-mint (roles/reticulum)
+exec "{{ meshchat_install_dir }}/ReticulumMeshChat-v{{ meshchat_version }}-linux.AppImage" "$@"
