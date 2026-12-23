@@ -70,7 +70,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Run the test suite
         timeout-minutes: 10
-        run: sudo --preserve-env=ET_TEST_NO_KERNEL_EXTRAS tests/run-test-suite.sh
+        # Full install, so every optional extra must be there: a role that
+        # silently installed nothing fails here instead of being skipped.
+        run: sudo --preserve-env=ET_TEST_NO_KERNEL_EXTRAS,ET_TEST_ALL_EXTRAS tests/run-test-suite.sh
+        env:
+          ET_TEST_ALL_EXTRAS: "1"
 
   # Advisory: Linux Mint 27 is built on Ubuntu 26.04. This job installs each
   # role on its own so one broken role doesn't hide the others, and writes a
@@ -128,7 +132,11 @@ jobs:
       - name: Run the test suite
         if: always()
         timeout-minutes: 10
-        run: sudo --preserve-env=ET_TEST_NO_KERNEL_EXTRAS tests/run-test-suite.sh
+        # Full install, so every optional extra must be there: a role that
+        # silently installed nothing fails here instead of being skipped.
+        run: sudo --preserve-env=ET_TEST_NO_KERNEL_EXTRAS,ET_TEST_ALL_EXTRAS tests/run-test-suite.sh
+        env:
+          ET_TEST_ALL_EXTRAS: "1"
       - name: Keep the per-role logs
         if: always()
         uses: actions/upload-artifact@v4
