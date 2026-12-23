@@ -1,0 +1,144 @@
+---
+# roles/modem73/tasks/main.yml
+# modem73: an OFDM modem with a KISS TNC on TCP, for HF data. ETC R7 uses it
+# as a Reticulum interface. Built from TTP's fork (ALSA audio) at a pinned
+# commit, the same way ETC builds it.
+#
+#   et-modem73 <mode>             run it in a terminal (with its screen)
+#   modem73@<mode>.service        run it in the background (et-reticulum does this)
+#   ~/.reticulum/config.blueprint.modem73-only-node   Reticulum over modem73
+
+- name: Install modem73 build dependencies
+  ansible.builtin.apt:
+    name:
+      - build-essential
+      - git
+      - libncurses-dev
+      - libhidapi-dev      # lets modem73 key CM108 sound card interfaces too
+    state: present
+  when: modem73_install
+  tags: [modem73]
+
+- name: Fetch modem73 source
+  ansible.builtin.git:
+    repo: "{{ modem73_repo_url }}"
+    dest: "{{ modem73_src_dir }}"
+    version: "{{ modem73_version }}"
+    force: true
+  register: modem73_src
+  when: modem73_install
+  tags: [modem73]
+
+- name: Check for the modem73 binary
+  ansible.builtin.stat:
+    path: /usr/local/bin/modem73
+  register: modem73_bin
+  when: modem73_install
+  tags: [modem73]
+
+# The Makefile builds with -march=native, so it must be built on the laptop
+# that runs it (which is what Ansible does here).
+- name: Build modem73 (about a minute)
+  ansible.builtin.shell:
+    cmd: make clean >/dev/null 2>&1; make -j{{ ansible_facts['processor_vcpus'] | default(2) }}
+    chdir: "{{ modem73_src_dir }}"
+  when: modem73_install and (modem73_src.changed or not modem73_bin.stat.exists)
+  register: modem73_build
+  changed_when: true
+  tags: [modem73]
+
+- name: Install the modem73 binary
+  ansible.builtin.copy:
+    src: "{{ modem73_src_dir }}/modem73"
+    dest: /usr/local/bin/modem73
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0755"
+  when: modem73_install and modem73_build is changed
+  tags: [modem73]
+
+- name: Install et-modem73
+  ansible.builtin.template:
+    src: et-modem73.j2
+    dest: "{{ hamradio_bin_dir }}/et-modem73"
+    owner: root
+    group: root
+    mode: "0755"
+  when: modem73_install
+  tags: [modem73]
+
+- name: Install the modem73@ background service (one instance per mode)
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/modem73@.service
+    content: |
+      [Unit]
+      Description=modem73 HF modem, %i mode (KISS on TCP {{ modem73_kiss_port }})
+      After=sound.target
+
+      [Service]
+      Type=simple
+      User={{ radio_user }}
+      ExecStart={{ hamradio_bin_dir }}/et-modem73 %i --headless
+      Restart=no
+      # modem73 1.0.7 can hang on exit (ETC notes the same), so don't wait long
+      TimeoutStopSec=5
+      KillMode=mixed
+    owner: root
+    group: root
+    mode: "0644"
+  when: modem73_install
+  notify: Reload systemd
+  tags: [modem73]
+
+# et-reticulum starts and stops the service while you watch rnsd, so a
+# password prompt there would get in the way. Only these exact commands.
+- name: Let the radio user start and stop modem73 without a password
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/hamradio-modem73
+    content: |
+      # Managed by emcommtools-mint (roles/modem73)
+      {% for m in modem73_modes %}
+      {{ radio_user }} ALL=(root) NOPASSWD: /usr/bin/systemctl start modem73@{{ m }}, /usr/bin/systemctl stop modem73@{{ m }}
+      {% endfor %}
+    owner: root
+    group: root
+    mode: "0440"
+    validate: visudo -cf %s
+  when: modem73_install
+  tags: [modem73]
+
+# ── Reticulum ─────────────────────────────────────────────────────────────────
+
+- name: Create the Reticulum interfaces folder
+  ansible.builtin.file:
+    path: "{{ radio_user_home }}/{{ item }}"
+    state: directory
+    owner: "{{ radio_user }}"
+    group: "{{ radio_user }}"
+    mode: "0700"
+  loop: [.reticulum, .reticulum/interfaces]
+  when: modem73_install
+  tags: [modem73]
+
+- name: Install the Reticulum Modem73Interface
+  ansible.builtin.get_url:
+    url: "{{ modem73_rns_interface_url }}"
+    dest: "{{ radio_user_home }}/.reticulum/interfaces/Modem73Interface.py"
+    checksum: "sha256:{{ modem73_rns_interface_sha256 }}"
+    owner: "{{ radio_user }}"
+    group: "{{ radio_user }}"
+    mode: "0600"
+  when: modem73_install
+  tags: [modem73]
+
+- name: Copy ETC's modem73-only Reticulum blueprint
+  ansible.builtin.copy:
+    src: config.blueprint.modem73-only-node
+    dest: "{{ radio_user_home }}/.reticulum/config.blueprint.modem73-only-node"
+    owner: "{{ radio_user }}"
+    group: "{{ radio_user }}"
+    mode: "0600"
+    force: false
+  when: modem73_install
+  tags: [modem73]

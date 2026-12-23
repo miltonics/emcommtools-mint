@@ -80,6 +80,10 @@
     - role: reticulum
       tags: [reticulum]
 
+    # --- modem73: HF OFDM modem for Reticulum (et-modem73, modem73@ service) ---
+    - role: modem73
+      tags: [modem73]
+
     # --- et-wwv: set the clock from the WWV minute tone (off-grid time) ---
     - role: wwv
       tags: [wwv]

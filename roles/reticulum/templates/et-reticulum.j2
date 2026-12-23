@@ -8,12 +8,15 @@
 #   RNode (LoRa)   on if a board is at /dev/et-lora (Heltec V4, RAK4631)
 #   Packet (KISS)  on if a KISS port is up: /tmp/kisstnc, or the UV-PRO at
 #                  /dev/rfcomm0 (run "et-uv-pro connect serial" first)
-# Mercury and modem73 blueprints come later, with those interfaces.
+#   modem73 (HF)   on if the blueprint uses it: this script asks for a speed,
+#                  starts the modem73@<mode> service and stops it on exit
+# A Mercury blueprint comes later, with that interface.
 #
 # rnsd runs in this terminal as the shared instance. NomadNet, MeshChat,
 # Partyline and lxmd all use it. Ctrl+C stops it.
 
 STATE={{ hamradio_etc_dir }}/state
+MODEM73_KISS_PORT={{ modem73_kiss_port | default(8001) }}
 {% raw %}
 CONF_DIR="${HOME}/.reticulum"
 CONF="${CONF_DIR}/config"
@@ -64,7 +67,26 @@ if [ -e "$LORA_DEV" ]; then
 fi
 
 uses() { grep -q "$1" "$BLUEPRINT"; }
-if { uses AX25KISS && [ "$KISS_ON" = yes ]; } || { uses RNodeInterface && [ "$RNODE_ON" = yes ]; }; then
+
+MODEM73_ON=no
+MODEM73_SVC=""
+if uses Modem73Interface; then
+  if ! command -v et-modem73 >/dev/null; then
+    echo "Note: modem73 is not installed (playbook --tags modem73), so that interface is off."
+  else
+    m73=$(dialog --title "modem73" --default-item balanced --menu "Pick a speed. Both stations must use the same one." 14 64 5 \
+      reliability "Max reliability, slowest [BPSK]" \
+      balanced    "Reliability and speed [QPSK] RECOMMENDED" \
+      fast        "Low reliability [8PSK]" \
+      faster      "Lower reliability [QAM16]" \
+      fastest     "Lowest reliability [QAM64]" \
+      2>&1 >/dev/tty) || { clear; exit 1; }
+    clear
+    MODEM73_ON=yes
+  fi
+fi
+
+if { uses AX25KISS && [ "$KISS_ON" = yes ]; } || { uses RNodeInterface && [ "$RNODE_ON" = yes ]; } || [ "$MODEM73_ON" = yes ]; then
   dialog --title "Note on Reticulum" --yesno \
 "Reticulum encrypts everything end to end. Encryption is not allowed on amateur radio bands in many countries, including the US. LoRa on 915 MHz under Part 15 is different. Check your rules before transmitting.\n\nStart anyway?" 0 0 \
     || { clear; exit 1; }
@@ -88,9 +110,33 @@ sed -i \
   -e "s|{{ET_RETICULUM_INTERFACE_RNODE_ENABLED}}|${RNODE_ON}|g" \
   -e "s|{{ET_RETICULUM_INTERFACE_RNODE_TXPOWER}}|${TXPOWER}|g" \
   -e "s|{{ET_RETICULUM_INTERFACE_MERCURY_ENABLED}}|no|g" \
-  -e "s|{{ET_RETICULUM_INTERFACE_MODEM73_ENABLED}}|no|g" \
+  -e "s|{{ET_RETICULUM_INTERFACE_MODEM73_ENABLED}}|${MODEM73_ON}|g" \
   "$CONF"
 
+if [ "$MODEM73_ON" = yes ]; then
+  MODEM73_SVC="modem73@${m73}"
+  echo "Starting modem73 (${m73})..."
+  sudo systemctl start "$MODEM73_SVC"
+  for _ in $(seq 1 15); do
+    ss -ltn 2>/dev/null | grep -q ":${MODEM73_KISS_PORT} " && break
+    systemctl is-active --quiet "$MODEM73_SVC" || break
+    sleep 1
+  done
+  if ! ss -ltn 2>/dev/null | grep -q ":${MODEM73_KISS_PORT} "; then
+    echo "modem73 did not start. Why:"
+    journalctl -u "$MODEM73_SVC" -n 5 --no-pager -o cat 2>/dev/null
+    sudo systemctl stop "$MODEM73_SVC"
+    die "Fix that, or pick another blueprint."
+  fi
+  # Stop the modem again when rnsd ends (Ctrl+C or otherwise)
+  trap 'echo "Stopping modem73..."; sudo systemctl stop "$MODEM73_SVC"' EXIT
+  trap 'exit 130' INT TERM
+fi
+
 echo "Starting Reticulum with ${files[$choice]#config.blueprint.} (Ctrl+C to stop)..."
-exec "$RNSD"
+if [ -n "$MODEM73_SVC" ]; then
+  "$RNSD"
+else
+  exec "$RNSD"
+fi
 {% endraw %}

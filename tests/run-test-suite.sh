@@ -52,6 +52,7 @@ check_bin et-wwv
 check_bin voacapl
 check_bin sdrpp
 check_bin mercury
+check_bin modem73
 check_bin jq
 check_bin linbpq
 
@@ -64,7 +65,7 @@ fi
 # ── et-* commands ─────────────────────────────────────────────────────────────
 section "et-* Commands"
 
-for cmd in et-user et-radio et-mode et-info et-time et-trusdx et-winlink et-uv-pro et-kill-bt start-mercury et-bbs-server et-paracon et-qttermtcp et-rnode-flash-heltec-v4 et-rnode-flash-rak4631 et-reticulum et-partyline-server et-meshchat; do
+for cmd in et-user et-radio et-mode et-info et-time et-trusdx et-winlink et-uv-pro et-kill-bt start-mercury et-bbs-server et-paracon et-qttermtcp et-rnode-flash-heltec-v4 et-rnode-flash-rak4631 et-reticulum et-partyline-server et-meshchat et-modem73; do
   if [ -x "/usr/local/bin/$cmd" ]; then
     pass "$cmd installed"
   else
@@ -203,6 +204,19 @@ else
 fi
 [ -x /usr/local/sbin/et-wwv-sync ] && pass "et-wwv-sync installed" || fail "et-wwv-sync missing — re-run with --tags wwv"
 [ -f /etc/sudoers.d/hamradio-wwv ] && pass "sudo rule for et-wwv-sync installed" || fail "sudo rule for et-wwv-sync missing — re-run with --tags wwv"
+
+# ── modem73 (HF modem for Reticulum) ─────────────────────────────────────────
+section "modem73"
+
+if /usr/local/bin/modem73 --help 2>&1 | grep -q -- "--control-port"; then
+  pass "modem73 runs"
+else
+  fail "modem73 does not run — re-run with --tags modem73"
+fi
+[ -f /etc/systemd/system/modem73@.service ] && pass "modem73@ service installed" || fail "modem73@.service missing — re-run with --tags modem73"
+[ -f /etc/sudoers.d/hamradio-modem73 ] && pass "sudo rule for the modem73 service installed" || fail "sudo rule for modem73 missing — re-run with --tags modem73"
+[ -f "$RADIO_HOME/.reticulum/interfaces/Modem73Interface.py" ] && pass "Reticulum Modem73Interface installed" || fail "Modem73Interface.py missing in ~/.reticulum/interfaces — re-run with --tags modem73"
+[ -f "$RADIO_HOME/.reticulum/config.blueprint.modem73-only-node" ] && pass "modem73 Reticulum blueprint installed" || fail "modem73 blueprint missing — re-run with --tags modem73"
 
 # ── LoRa / RNode ──────────────────────────────────────────────────────────────
 section "LoRa / RNode"

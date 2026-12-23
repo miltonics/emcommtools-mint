@@ -1,0 +1,112 @@
+#!/bin/bash
+# et-modem73: start modem73 with the radio picked in et-radio
+# Managed by emcommtools-mint (roles/modem73). Based on ETC R7's et-modem73.
+#
+# usage: et-modem73 <mode> [--headless]
+#   reliability  Max reliability, slowest   [BPSK]
+#   balanced     Reliability and speed      [QPSK]  RECOMMENDED
+#   fast         Low reliability            [8PSK]
+#   faster       Lower reliability          [QAM16]
+#   fastest      Lowest reliability         [QAM64]
+# All modes use normal frames and 1/2 coding, like ETC.
+#
+# Audio:  the sound card from et-radio (RADIO_AUDIO / RADIO_AUDIO_CAPTURE in
+#         /etc/hamradio/state). modem73 picks devices by its own number, so
+#         this script looks the card up in "modem73 --list-audio".
+# Keying: through rigctld (port 4532), so it must be running (pick a radio
+#         in et-radio first).
+# Ports:  KISS on TCP {{ modem73_kiss_port }}, control on {{ modem73_control_port }}. Reticulum's
+#         Modem73Interface connects to both. Direwolf also uses {{ modem73_kiss_port }},
+#         so stop it first (et-kill-all).
+#
+# Background service: sudo systemctl start modem73@balanced  (any mode)
+
+STATE={{ hamradio_etc_dir }}/state
+KISS_PORT={{ modem73_kiss_port }}
+CONTROL_PORT={{ modem73_control_port }}
+MODEM73=/usr/local/bin/modem73
+{% raw %}
+die() { echo -e "\033[0;31m$*\033[0m" >&2; exit 1; }
+
+usage() {
+  sed -n '5,10p' "$0" | sed 's/^# \{0,1\}//'
+  exit 1
+}
+
+MODE=""; HEADLESS=""
+for arg in "$@"; do
+  case "$arg" in
+    --headless) HEADLESS="--headless" ;;
+    reliability|balanced|fast|faster|fastest)
+      [ -n "$MODE" ] && { echo "Only one mode, please."; usage; }
+      MODE="$arg" ;;
+    -h|--help) usage ;;
+    *) echo "Unknown argument: $arg"; usage ;;
+  esac
+done
+[ -n "$MODE" ] || usage
+
+case "$MODE" in
+  reliability) MOD=BPSK ;;
+  balanced)    MOD=QPSK ;;
+  fast)        MOD=8PSK ;;
+  faster)      MOD=QAM16 ;;
+  fastest)     MOD=QAM64 ;;
+esac
+
+[ -x "$MODEM73" ] || die "modem73 not installed. Run the playbook with --tags modem73."
+
+# shellcheck disable=SC1090
+[ -r "$STATE" ] && source "$STATE"
+
+[ -n "$RADIO_MODEL" ] && systemctl is-active --quiet "rigctld@${RADIO_MODEL}" 2>/dev/null \
+  || die "rigctld is not running, so modem73 can't key the radio. Pick a radio in et-radio first."
+
+if ss -ltn 2>/dev/null | grep -q ":${KISS_PORT} "; then
+  die "Port ${KISS_PORT} is already in use (Direwolf?). Run et-kill-all first."
+fi
+
+# hw:2,0 or hw:Loopback,1 -> "2,0" / "N,1", the form modem73 --list-audio shows
+alsa_id() {
+  local dev="${1#plug}" card devno
+  dev="${dev#hw:}"
+  card="${dev%%,*}"; devno="${dev#*,}"
+  [ "$devno" = "$dev" ] && devno=0
+  if ! [[ "$card" =~ ^[0-9]+$ ]]; then
+    card=$(readlink "/proc/asound/${card}" 2>/dev/null | sed 's/^card//')
+    [ -n "$card" ] || return 1
+  fi
+  echo "${card},${devno}"
+}
+
+# Find modem73's number for a device: lines look like "input:2,0:3:USB Audio..."
+device_number() {   # $1 = input|output, $2 = "2,0"
+  "$MODEM73" --list-audio 2>/dev/null | sed 's/^ *//' | awk -F: -v k="$1" -v id="$2" \
+    '$1 == k && $2 == id { print $3; exit }'
+}
+
+[ "${RADIO_AUDIO_CAPTURE:-none}" != none ] && [ "${RADIO_AUDIO:-none}" != none ] \
+  || die "No radio audio set. Run et-radio first."
+
+IN_ID=$(alsa_id "$RADIO_AUDIO_CAPTURE")  || die "Sound card for ${RADIO_AUDIO_CAPTURE} not found. Is the radio plugged in?"
+OUT_ID=$(alsa_id "$RADIO_AUDIO")         || die "Sound card for ${RADIO_AUDIO} not found. Is the radio plugged in?"
+IN_DEV=$(device_number input "$IN_ID")
+OUT_DEV=$(device_number output "$OUT_ID")
+[ -n "$IN_DEV" ] && [ -n "$OUT_DEV" ] \
+  || die "modem73 can't see the radio's sound card (${IN_ID} in, ${OUT_ID} out). Check: modem73 --list-audio"
+
+# modem73's saved settings fight with command-line options, so start clean
+# every time (ETC does the same).
+rm -f "${HOME}/.config/modem73/settings"
+
+CMD=("$MODEM73"
+  --port "$KISS_PORT" --control-port "$CONTROL_PORT"
+  --input-device "$IN_DEV" --output-device "$OUT_DEV"
+  --ptt rigctl --rigctl localhost:4532
+  --callsign "${CALLSIGN:-N0CALL}"
+  --modulation "$MOD" --normal --rate 1/2)
+[ -n "$HEADLESS" ] && CMD+=("$HEADLESS")
+
+echo "et-modem73: mode ${MODE} (${MOD}), audio in=${IN_ID} out=${OUT_ID}, KISS port ${KISS_PORT}"
+exec "${CMD[@]}"
+{% endraw %}

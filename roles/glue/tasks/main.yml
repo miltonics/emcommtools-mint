@@ -119,6 +119,9 @@
         STATUS=$(systemctl is-active "$svc" 2>/dev/null)
         row "$svc:" "$STATUS"
       done
+      if pgrep -x modem73 >/dev/null; then
+        row "modem73:" "running"
+      fi
       if [ -e /dev/rfcomm0 ]; then
         row "UV-PRO BT:" "connected"
       else
@@ -263,6 +266,13 @@
           sudo systemctl stop "$svc" && echo "  stopped: $svc"
         fi
       done
+
+      # ── modem73 (background service from et-reticulum, or et-modem73 in a
+      #    terminal). It can hang on exit, so finish it off like ETC does.
+      for svc in $(systemctl list-units --plain --no-legend --state=active 'modem73@*' 2>/dev/null | awk '{print $1}'); do
+        sudo systemctl stop "${svc%.service}" && echo "  stopped: ${svc%.service}"
+      done
+      pkill -9 -x modem73 2>/dev/null && echo "  stopped: modem73"
 
       # ── Drop a Bluetooth TNC link (UV-PRO) if one is up ────────────────────
       if [ -x /usr/local/bin/et-kill-bt ] && { pgrep -x kissattach >/dev/null || pgrep -f "rfcomm connect" >/dev/null; }; then

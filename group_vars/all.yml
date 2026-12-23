@@ -97,6 +97,20 @@ et_wwv_repo_url: "https://github.com/thetechprepper/et-wwv.git"
 et_wwv_version: "9fa26cfab9757353b2fc1f74793ac71f94d03f01"   # Apr 16 2026
 et_wwv_src_dir: "/usr/local/src/et-wwv"
 
+# --- modem73: OFDM KISS modem for HF, used by Reticulum (ETC R7) ---
+# TTP's fork (ALSA audio). KISS on TCP 8001, same as Direwolf, so only one
+# of them can run at a time (they share the radio's sound card anyway).
+modem73_install: true
+modem73_repo_url: "https://github.com/thetechprepper/modem73.git"
+modem73_version: "e124578bdf3ce6e78c291ba5f2bdd20d944b1244"   # emcomm-tools branch, Jun 28 2026 (ETC calls it 1.0.7)
+modem73_src_dir: "/usr/local/src/modem73"
+modem73_kiss_port: 8001
+modem73_control_port: 8073
+modem73_modes: [reliability, balanced, fast, faster, fastest]
+# Reticulum interface for modem73 (public domain), pinned by checksum
+modem73_rns_interface_url: "https://raw.githubusercontent.com/thetechprepper/modem73interface/e9fdfa938072f03ac87431128f9d6352086cf7a1/Modem73Interface.py"
+modem73_rns_interface_sha256: "b1dff65ae99eea90045f1ff429e9c5217d1c58a92619a378eb7a1c8aca104839"
+
 # --- (tr)uSDX ---
 # Set to true to install the miltonics truSDX-Linux driver
 trusdx_install: true

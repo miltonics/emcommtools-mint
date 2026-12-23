@@ -250,6 +250,7 @@ These are short commands installed in `/usr/local/bin`, so they work from any fo
 | `et-bbs-server` | Your own packet node and BBS (LinBPQ): `start`, `stop`, `status`. |
 | `et-kill-all` | Stops all radio services, Pat, and any Bluetooth radio link. Use it when things are tangled and you want a clean slate. |
 | `et-predict` | Opens the HF propagation map (see above). |
+| `et-modem73 <mode>` | Runs the modem73 HF data modem, with its screen, on the radio picked in et-radio. Pick reliability, balanced (recommended), fast, faster or fastest; both stations must match. It keys the radio through rig control, so pick a radio first. Usually you don't run it by hand: et-reticulum starts it in the background when you choose the modem73-only-node setup, and stops it when you quit. |
 | `sudo et-wwv-sync` | Sets the clock from WWV with no internet (also et-mode 16). Tune the radio to AM on 2.5, 5, 10, 15 or 20 MHz first. It only fixes the seconds, so the date, hour and minute must already be right. It listens up to 2 minutes for the 1000 Hz tone that starts each minute, then sets the clock once. |
 | `et-voacap` | Text-only HF prediction (see above). |
 | `et-aircraft` | Opens the aircraft tracker (see above). |
