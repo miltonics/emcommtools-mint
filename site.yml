@@ -80,6 +80,10 @@
     - role: reticulum
       tags: [reticulum]
 
+    # --- et-wwv: set the clock from the WWV minute tone (off-grid time) ---
+    - role: wwv
+      tags: [wwv]
+
     - role: chattervox
       tags: [chattervox]
 

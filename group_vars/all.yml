@@ -91,6 +91,12 @@ partyline_version: "1.0.5"   # group voice over Reticulum
 meshchat_version: "2.4.0-R7B27"
 meshchat_install_dir: "/opt/meshchat"
 
+# --- et-wwv: set the clock from the WWV/WWVH 1000 Hz minute tone (ETC R7) ---
+# Built from source; a commit of github.com/thetechprepper/et-wwv
+et_wwv_repo_url: "https://github.com/thetechprepper/et-wwv.git"
+et_wwv_version: "9fa26cfab9757353b2fc1f74793ac71f94d03f01"   # Apr 16 2026
+et_wwv_src_dir: "/usr/local/src/et-wwv"
+
 # --- (tr)uSDX ---
 # Set to true to install the miltonics truSDX-Linux driver
 trusdx_install: true

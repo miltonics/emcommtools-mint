@@ -34,6 +34,7 @@ MODES=(
   "Winlink — HF Mercury"
   "Winlink — UV-PRO Bluetooth Packet"
   "Winlink — Internet only (telnet)"
+  "Sync clock to WWV (AM receiver, no internet)"
 )
 
 # Modes that do not use the radio picked in et-radio
@@ -209,6 +210,10 @@ case "$SEL" in
 
   15) # Winlink over the internet, no radio
     et-winlink telnet
+    ;;
+
+  16) # Set the clock's seconds from the WWV/WWVH minute tone (roles/wwv)
+    sudo /usr/local/sbin/et-wwv-sync
     ;;
 
 esac

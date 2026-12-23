@@ -1,0 +1,42 @@
+#!/bin/bash
+# et-wwv-sync: set the system clock to the top of the minute from WWV/WWVH
+# Managed by emcommtools-mint (roles/wwv). Based on ETC R7's wrapper-et-wwv.sh.
+#
+# Run it from et-mode ("Sync clock to WWV"), or: sudo et-wwv-sync
+#
+# Before you start:
+#   1. Pick your radio with et-radio, so its audio is known.
+#   2. Set the radio to AM on a WWV frequency: 2.5, 5, 10, 15 or 20 MHz.
+#   3. The date, hour and minute must already be right. et-wwv only fixes
+#      the seconds, using the 1000 Hz tone at the start of each minute.
+# It listens for up to 2 minutes, then sets the clock once and stops.
+
+STATE={{ hamradio_etc_dir }}/state
+ET_WWV={{ hamradio_bin_dir }}/et-wwv
+{% raw %}
+die() { echo -e "\033[0;31m$*\033[0m"; exit 1; }
+
+[ "$(id -u)" -eq 0 ] || die "Run with sudo: sudo et-wwv-sync"
+[ -x "$ET_WWV" ] || die "et-wwv is not installed. Run the playbook with --tags wwv."
+
+# shellcheck disable=SC1090
+[ -r "$STATE" ] && source "$STATE"
+DEV="${RADIO_AUDIO_CAPTURE:-none}"
+[ "$DEV" = none ] && die "No radio audio set. Run et-radio first."
+
+# et-wwv asks for mono 48 kHz audio. plughw converts from whatever the
+# sound card gives (the QMX+ is stereo), where plain hw would refuse.
+DEV="${DEV/#hw:/plughw:}"
+
+if [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ]; then
+  echo "Note: the clock is already synced over the internet (NTP)."
+  echo "      NTP may change it again after et-wwv sets it."
+  read -r -p "Continue anyway? [y/N] " a
+  [[ "$a" =~ ^[Yy] ]] || exit 0
+fi
+
+echo "Radio: ${RADIO:-?}   Audio: ${DEV}"
+echo "Set the radio to AM on 2.5, 5, 10, 15 or 20 MHz (WWV/WWVH)."
+echo "Listening for the minute tone (up to 2 minutes)..."
+"$ET_WWV" -a --device "$DEV"
+{% endraw %}

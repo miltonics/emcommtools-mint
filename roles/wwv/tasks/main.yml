@@ -1,0 +1,81 @@
+---
+# roles/wwv/tasks/main.yml
+# et-wwv (ETC R7): sets the system clock to the top of the minute by
+# listening to the 1000 Hz minute tone from WWV/WWVH on an AM receiver.
+# An off-grid time source: no internet or GPS needed. It only fixes the
+# seconds, so the date, hour and minute must already be about right.
+#
+# - et-wwv          the decoder, built from source
+# - et-wwv-sync     root helper: finds the radio's audio, runs et-wwv
+# - sudoers rule    lets et-mode run et-wwv-sync without a password
+# - et-mode entry 16 "Sync clock to WWV"
+
+- name: Install et-wwv build tools
+  ansible.builtin.apt:
+    name: [git, cmake, build-essential, libasound2-dev]
+    state: present
+  tags: [wwv]
+
+- name: Fetch et-wwv source ({{ et_wwv_version[:7] }})
+  ansible.builtin.git:
+    repo: "{{ et_wwv_repo_url }}"
+    dest: "{{ et_wwv_src_dir }}"
+    version: "{{ et_wwv_version }}"
+  register: wwv_src
+  tags: [wwv]
+
+- name: Check whether et-wwv is installed
+  ansible.builtin.stat:
+    path: "{{ hamradio_bin_dir }}/et-wwv"
+  register: wwv_bin
+  tags: [wwv]
+
+- name: Build et-wwv
+  ansible.builtin.shell: |
+    set -e
+    rm -rf build
+    ./build.sh
+  args:
+    chdir: "{{ et_wwv_src_dir }}"
+  when: wwv_src.changed or not wwv_bin.stat.exists
+  register: wwv_build
+  tags: [wwv]
+
+- name: Install et-wwv
+  ansible.builtin.copy:
+    src: "{{ et_wwv_src_dir }}/build/et-wwv"
+    dest: "{{ hamradio_bin_dir }}/et-wwv"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0755"
+  when: wwv_build is changed
+  tags: [wwv]
+
+- name: Check et-wwv against its sample recording
+  ansible.builtin.command: "{{ hamradio_bin_dir }}/et-wwv -f {{ et_wwv_src_dir }}/sample/wwv-capture.wav"
+  register: wwv_selftest
+  changed_when: false
+  failed_when: "'candidate_count=2' not in wwv_selftest.stdout"
+  tags: [wwv]
+
+- name: Install et-wwv-sync (finds the radio's audio and sets the clock)
+  ansible.builtin.template:
+    src: et-wwv-sync.j2
+    dest: /usr/local/sbin/et-wwv-sync
+    owner: root
+    group: root
+    mode: "0755"
+  tags: [wwv]
+
+- name: Let the radio user run et-wwv-sync without a password
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/hamradio-wwv
+    content: |
+      # Managed by emcommtools-mint (roles/wwv). Same idea as ETC R7's et-wwv rule.
+      {{ radio_user }} ALL=(root) NOPASSWD: /usr/local/sbin/et-wwv-sync
+    owner: root
+    group: root
+    mode: "0440"
+    validate: "visudo -cf %s"
+  tags: [wwv]

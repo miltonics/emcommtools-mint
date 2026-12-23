@@ -86,6 +86,7 @@ These are the only commands you need to operate:
 | `et-bbs-server` | Your own packet node and BBS (LinBPQ) |
 | `et-info` | Show current system status (callsign, radio, mode, CAT) |
 | `et-time` | Show GPS/NTP time sync status |
+| `et-wwv-sync` | Set the clock's seconds from the WWV minute tone (et-mode 16; radio on AM) |
 | `et-audio` | List available audio devices |
 | `et-trusdx` | Start/stop/status the (tr)uSDX driver service |
 | `et-user-backup` | Back up all ham radio configs and Winlink mail |
@@ -213,6 +214,7 @@ hamradio-mint-setup/
 │   ├── qttermtcp/        # Packet/Mercury BBS client 2 (et-qttermtcp)
 │   ├── lora/             # Heltec V4 / RAK4631: /dev/et-lora, rns, et-rnode-flash-*
 │   ├── reticulum/        # lxmd, NomadNet, MeshChat, Partyline, et-reticulum
+│   ├── wwv/              # et-wwv: set the clock from the WWV minute tone
 │   ├── mercury/          # Mercury HF modem
 │   ├── chattervox/       # AX.25 chat
 │   ├── yaac/             # APRS client
@@ -275,7 +277,7 @@ New roles:
 - [x] Heltec V4 udev rule: ETC's `76-et-lora.rules` (USB 303a:1001, makes `/dev/et-lora`); LilyGO line disabled because it shares the truSDX's USB id
 - [x] Partyline voice app and `et-partyline-server`
 - [ ] `xara` role (Winlink HF/FM modem, 0.1.x) with `winlink-xara-hf` and `winlink-xara-fm` in et-mode and et-winlink; include R7's VOX workaround
-- [ ] `et-wwv` and a `time-wwv` et-mode entry (sync clock from WWV/WWVH, off-grid time source)
+- [x] `et-wwv` and a `time-wwv` et-mode entry (sync clock from WWV/WWVH, off-grid time source): `wwv` role, et-mode 16
 - [ ] modem73 (TTP fork) and `et-modem73`, with Reticulum support
 - [ ] Mercury and modem73 as Reticulum interfaces in `et-reticulum`
 
