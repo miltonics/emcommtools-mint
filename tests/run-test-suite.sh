@@ -48,6 +48,7 @@ check_bin fldigi
 check_bin flrig
 check_bin paracon
 check_bin QtTermTCP
+check_bin et-wwv
 check_bin voacapl
 check_bin sdrpp
 check_bin mercury
@@ -191,6 +192,17 @@ if /usr/local/bin/mercury -V >/dev/null 2>&1; then
 else
   fail "mercury does not run — re-run with --tags mercury"
 fi
+
+# ── et-wwv (clock from WWV) ──────────────────────────────────────────────────
+section "et-wwv"
+
+if /usr/local/bin/et-wwv -f /usr/local/src/et-wwv/sample/wwv-capture.wav 2>/dev/null | grep -q "candidate_count=2"; then
+  pass "et-wwv finds both minute tones in its sample recording"
+else
+  fail "et-wwv sample check failed — re-run with --tags wwv"
+fi
+[ -x /usr/local/sbin/et-wwv-sync ] && pass "et-wwv-sync installed" || fail "et-wwv-sync missing — re-run with --tags wwv"
+[ -f /etc/sudoers.d/hamradio-wwv ] && pass "sudo rule for et-wwv-sync installed" || fail "sudo rule for et-wwv-sync missing — re-run with --tags wwv"
 
 # ── LoRa / RNode ──────────────────────────────────────────────────────────────
 section "LoRa / RNode"
