@@ -5,6 +5,7 @@
 PASS=0
 FAIL=0
 WARN=0
+SKIP=0
 STATE=/etc/hamradio/state
 
 GREEN='\033[0;32m'
@@ -15,6 +16,7 @@ NC='\033[0m'
 pass() { echo -e "${GREEN}  PASS${NC}  $1"; ((PASS++)); }
 fail() { echo -e "${RED}  FAIL${NC}  $1"; ((FAIL++)); }
 warn() { echo -e "${YELLOW}  WARN${NC}  $1"; ((WARN++)); }
+skip() { echo -e "${YELLOW}  SKIP${NC}  $1"; ((SKIP++)); }
 
 # On a machine whose kernel leaves out the extra modules (GitHub's test
 # machines), CI sets ET_TEST_NO_KERNEL_EXTRAS=1 so missing kernel modules
@@ -27,6 +29,44 @@ section() {
   echo ""
   echo "── $1 ──────────────────────────────────────"
 }
+
+# ── Optional extras ──────────────────────────────────────────────────────────
+# install-basic.sh leaves some roles out. An extra counts as installed when
+# any file its role puts in place is there; then all of its checks run below,
+# and a missing piece is a real failure. When none of its files are there,
+# its checks are skipped (SKIP), not failed.
+# ET_TEST_ALL_EXTRAS=1 treats every extra as installed (CI does a full install).
+section "Optional extras"
+
+EXTRA_USER="${SUDO_USER:-$USER}"
+EXTRA_HOME="$(getent passwd "$EXTRA_USER" | cut -d: -f6)"
+declare -A HAS
+
+extra() {   # extra TAG FILE...
+  local tag=$1 f; shift
+  HAS[$tag]=0
+  if [ -n "$ET_TEST_ALL_EXTRAS" ]; then
+    HAS[$tag]=1
+  else
+    for f in "$@"; do
+      if [ -e "$f" ]; then HAS[$tag]=1; break; fi
+    done
+  fi
+  if [ "${HAS[$tag]}" = 1 ]; then
+    echo "  INFO  $tag installed, checked below"
+  else
+    skip "$tag not installed (optional; add it with: ansible-playbook site.yml -K --tags $tag)"
+  fi
+}
+has() { [ "${HAS[$1]}" = 1 ]; }
+
+extra direwolf  /etc/systemd/system/direwolf.service /etc/hamradio/direwolf/direwolf.conf
+extra fldigi    /usr/bin/fldigi /usr/bin/flrig
+extra qttermtcp /usr/local/bin/QtTermTCP /usr/local/bin/et-qttermtcp
+extra wwv       /usr/local/bin/et-wwv /usr/local/sbin/et-wwv-sync /etc/sudoers.d/hamradio-wwv
+extra modem73   /usr/local/bin/modem73 /usr/local/bin/et-modem73 /etc/systemd/system/modem73@.service /etc/sudoers.d/hamradio-modem73
+extra lora      "$EXTRA_HOME/.local/bin/rnodeconf" /etc/udev/rules.d/76-et-lora.rules /usr/local/bin/et-rnode-flash-heltec-v4 /usr/local/bin/et-rnode-flash-rak4631
+extra reticulum "$EXTRA_HOME/.local/bin/lxmd" "$EXTRA_HOME/.local/bin/nomadnet" "$EXTRA_HOME/.local/bin/partyline" /usr/local/bin/et-reticulum /usr/local/bin/et-meshchat /usr/local/bin/et-partyline-server
 
 # ── Binaries ─────────────────────────────────────────────────────────────────
 section "Binaries"
@@ -42,19 +82,18 @@ check_bin() {
 check_bin js8call
 check_bin wsjtx
 check_bin rigctld
-check_bin direwolf
 check_bin pat
-check_bin fldigi
-check_bin flrig
 check_bin paracon
-check_bin QtTermTCP
-check_bin et-wwv
 check_bin voacapl
 check_bin sdrpp
 check_bin mercury
-check_bin modem73
 check_bin jq
 check_bin linbpq
+has direwolf  && check_bin direwolf
+has fldigi    && { check_bin fldigi; check_bin flrig; }
+has qttermtcp && check_bin QtTermTCP
+has wwv       && check_bin et-wwv
+has modem73   && check_bin modem73
 
 if command -v js8call >/dev/null 2>&1 || [ -x "/usr/local/bin/js8call" ]; then
   pass "js8call executable"
@@ -65,7 +104,12 @@ fi
 # ── et-* commands ─────────────────────────────────────────────────────────────
 section "et-* Commands"
 
-for cmd in et-user et-radio et-mode et-info et-time et-trusdx et-winlink et-uv-pro et-kill-bt start-mercury et-bbs-server et-paracon et-qttermtcp et-rnode-flash-heltec-v4 et-rnode-flash-rak4631 et-reticulum et-partyline-server et-meshchat et-modem73; do
+ET_CMDS="et-user et-radio et-mode et-info et-time et-trusdx et-winlink et-uv-pro et-kill-bt start-mercury et-bbs-server et-paracon"
+has qttermtcp && ET_CMDS="$ET_CMDS et-qttermtcp"
+has lora      && ET_CMDS="$ET_CMDS et-rnode-flash-heltec-v4 et-rnode-flash-rak4631"
+has reticulum && ET_CMDS="$ET_CMDS et-reticulum et-partyline-server et-meshchat"
+has modem73   && ET_CMDS="$ET_CMDS et-modem73"
+for cmd in $ET_CMDS; do
   if [ -x "/usr/local/bin/$cmd" ]; then
     pass "$cmd installed"
   else
@@ -132,7 +176,7 @@ check_config() {
 
 check_config "$RADIO_HOME/.config/JS8Call.ini"        "JS8Call"
 check_config "$RADIO_HOME/.config/WSJT-X.ini"          "WSJT-X"
-check_config "/etc/hamradio/direwolf/direwolf.conf"    "Direwolf"
+has direwolf && check_config "/etc/hamradio/direwolf/direwolf.conf"    "Direwolf"
 check_config "$RADIO_HOME/linbpq/bpq32.cfg"           "LinBPQ"
 check_config "$RADIO_HOME/.config/pat/config.json"    "Pat"
 check_config "$RADIO_HOME/.config/paracon/paracon.cfg" "Paracon"
@@ -148,7 +192,7 @@ check_service() {
   fi
 }
 
-check_service direwolf.service
+has direwolf && check_service direwolf.service
 check_service linbpq.service
 check_service ardopc.service
 check_service mercury.service
@@ -197,55 +241,71 @@ fi
 # ── et-wwv (clock from WWV) ──────────────────────────────────────────────────
 section "et-wwv"
 
-if /usr/local/bin/et-wwv -f /usr/local/src/et-wwv/sample/wwv-capture.wav 2>/dev/null | grep -q "candidate_count=2"; then
-  pass "et-wwv finds both minute tones in its sample recording"
+if has wwv; then
+  if /usr/local/bin/et-wwv -f /usr/local/src/et-wwv/sample/wwv-capture.wav 2>/dev/null | grep -q "candidate_count=2"; then
+    pass "et-wwv finds both minute tones in its sample recording"
+  else
+    fail "et-wwv sample check failed — re-run with --tags wwv"
+  fi
+  [ -x /usr/local/sbin/et-wwv-sync ] && pass "et-wwv-sync installed" || fail "et-wwv-sync missing — re-run with --tags wwv"
+  [ -f /etc/sudoers.d/hamradio-wwv ] && pass "sudo rule for et-wwv-sync installed" || fail "sudo rule for et-wwv-sync missing — re-run with --tags wwv"
 else
-  fail "et-wwv sample check failed — re-run with --tags wwv"
+  echo "  (not installed, skipped)"
 fi
-[ -x /usr/local/sbin/et-wwv-sync ] && pass "et-wwv-sync installed" || fail "et-wwv-sync missing — re-run with --tags wwv"
-[ -f /etc/sudoers.d/hamradio-wwv ] && pass "sudo rule for et-wwv-sync installed" || fail "sudo rule for et-wwv-sync missing — re-run with --tags wwv"
 
 # ── modem73 (HF modem for Reticulum) ─────────────────────────────────────────
 section "modem73"
 
-if /usr/local/bin/modem73 --help 2>&1 | grep -q -- "--control-port"; then
-  pass "modem73 runs"
+if has modem73; then
+  if /usr/local/bin/modem73 --help 2>&1 | grep -q -- "--control-port"; then
+    pass "modem73 runs"
+  else
+    fail "modem73 does not run — re-run with --tags modem73"
+  fi
+  [ -f /etc/systemd/system/modem73@.service ] && pass "modem73@ service installed" || fail "modem73@.service missing — re-run with --tags modem73"
+  [ -f /etc/sudoers.d/hamradio-modem73 ] && pass "sudo rule for the modem73 service installed" || fail "sudo rule for modem73 missing — re-run with --tags modem73"
+  [ -f "$RADIO_HOME/.reticulum/interfaces/Modem73Interface.py" ] && pass "Reticulum Modem73Interface installed" || fail "Modem73Interface.py missing in ~/.reticulum/interfaces — re-run with --tags modem73"
+  [ -f "$RADIO_HOME/.reticulum/config.blueprint.modem73-only-node" ] && pass "modem73 Reticulum blueprint installed" || fail "modem73 blueprint missing — re-run with --tags modem73"
 else
-  fail "modem73 does not run — re-run with --tags modem73"
+  echo "  (not installed, skipped)"
 fi
-[ -f /etc/systemd/system/modem73@.service ] && pass "modem73@ service installed" || fail "modem73@.service missing — re-run with --tags modem73"
-[ -f /etc/sudoers.d/hamradio-modem73 ] && pass "sudo rule for the modem73 service installed" || fail "sudo rule for modem73 missing — re-run with --tags modem73"
-[ -f "$RADIO_HOME/.reticulum/interfaces/Modem73Interface.py" ] && pass "Reticulum Modem73Interface installed" || fail "Modem73Interface.py missing in ~/.reticulum/interfaces — re-run with --tags modem73"
-[ -f "$RADIO_HOME/.reticulum/config.blueprint.modem73-only-node" ] && pass "modem73 Reticulum blueprint installed" || fail "modem73 blueprint missing — re-run with --tags modem73"
 
 # ── LoRa / RNode ──────────────────────────────────────────────────────────────
 section "LoRa / RNode"
 
 LORA_HOME="$(getent passwd "${SUDO_USER:-$USER}" | cut -d: -f6)"
-if [ -x "$LORA_HOME/.local/bin/rnodeconf" ]; then
-  pass "rnodeconf installed: $("$LORA_HOME/.local/bin/rnsd" --version 2>/dev/null)"
-else
-  fail "rnodeconf missing — re-run with --tags lora"
-fi
-[ -f /etc/udev/rules.d/76-et-lora.rules ] && pass "LoRa udev rule present" || fail "LoRa udev rule missing"
-FW_COUNT=$(ls "$LORA_HOME"/.config/rnodeconf/update/*/rnode_firmware_*.zip 2>/dev/null | wc -l)
-if [ "$FW_COUNT" -ge 2 ]; then
-  pass "offline RNode firmware cached ($FW_COUNT files)"
-else
-  fail "offline RNode firmware missing — re-run with --tags lora"
-fi
-for app in lxmd nomadnet partyline partyline-server; do
-  if [ -x "$LORA_HOME/.local/bin/$app" ]; then
-    pass "$app installed"
+if has lora; then
+  if [ -x "$LORA_HOME/.local/bin/rnodeconf" ]; then
+    pass "rnodeconf installed: $("$LORA_HOME/.local/bin/rnsd" --version 2>/dev/null)"
   else
-    fail "$app missing — re-run with --tags reticulum"
+    fail "rnodeconf missing — re-run with --tags lora"
   fi
-done
-ls /opt/meshchat/ReticulumMeshChat-*.AppImage >/dev/null 2>&1 && pass "MeshChat AppImage present" || fail "MeshChat missing — re-run with --tags reticulum"
-if [ -e /dev/et-lora ]; then
-  pass "LoRa board detected at /dev/et-lora"
+  [ -f /etc/udev/rules.d/76-et-lora.rules ] && pass "LoRa udev rule present" || fail "LoRa udev rule missing"
+  FW_COUNT=$(ls "$LORA_HOME"/.config/rnodeconf/update/*/rnode_firmware_*.zip 2>/dev/null | wc -l)
+  if [ "$FW_COUNT" -ge 2 ]; then
+    pass "offline RNode firmware cached ($FW_COUNT files)"
+  else
+    fail "offline RNode firmware missing — re-run with --tags lora"
+  fi
+  if [ -e /dev/et-lora ]; then
+    pass "LoRa board detected at /dev/et-lora"
+  else
+    warn "No LoRa board plugged in (/dev/et-lora) — plug in a Heltec V4 to test"
+  fi
 else
-  warn "No LoRa board plugged in (/dev/et-lora) — plug in a Heltec V4 to test"
+  echo "  (not installed, skipped)"
+fi
+if has reticulum; then
+  for app in lxmd nomadnet partyline partyline-server; do
+    if [ -x "$LORA_HOME/.local/bin/$app" ]; then
+      pass "$app installed"
+    else
+      fail "$app missing — re-run with --tags reticulum"
+    fi
+  done
+  ls /opt/meshchat/ReticulumMeshChat-*.AppImage >/dev/null 2>&1 && pass "MeshChat AppImage present" || fail "MeshChat missing — re-run with --tags reticulum"
+else
+  echo "  (not installed, skipped)"
 fi
 
 # ── UV-PRO Bluetooth packet ───────────────────────────────────────────────────
@@ -383,7 +443,7 @@ done
 # ── Summary ───────────────────────────────────────────────────────────────────
 echo ""
 echo "════════════════════════════════════════════"
-echo " Results: ${PASS} passed  ${WARN} warnings  ${FAIL} failed"
+echo " Results: ${PASS} passed  ${WARN} warnings  ${FAIL} failed  ${SKIP} skipped"
 echo "════════════════════════════════════════════"
 echo ""
 
@@ -392,6 +452,7 @@ if [ "$FAIL" -gt 0 ]; then
   exit 1
 elif [ "$WARN" -gt 0 ]; then
   echo "All critical tests passed. Review warnings above."
+  [ "$SKIP" -gt 0 ] && echo "Skipped: optional extras that are not installed (see the Optional extras section)."
   exit 0
 else
   echo "All tests passed. System ready."
