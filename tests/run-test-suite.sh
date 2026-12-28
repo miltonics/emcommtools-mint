@@ -175,6 +175,16 @@ check_config() {
 }
 
 check_config "$RADIO_HOME/.config/JS8Call.ini"        "JS8Call"
+# JS8Call and WSJT-X only read [Configuration]; anywhere else is ignored
+check_ini_section() {
+  if [ -f "$1" ] && awk '/^\[/ { on = ($0 == "[Configuration]") } on && /^MyCall=/ { ok = 1 } END { exit !ok }' "$1"; then
+    pass "$2 callsign is where $2 reads it"
+  else
+    warn "$2 has no callsign setting in the [Configuration] part of $1"
+  fi
+}
+check_ini_section "$RADIO_HOME/.config/JS8Call.ini" "JS8Call"
+check_ini_section "$RADIO_HOME/.config/WSJT-X.ini" "WSJT-X"
 check_config "$RADIO_HOME/.config/WSJT-X.ini"          "WSJT-X"
 has direwolf && check_config "/etc/hamradio/direwolf/direwolf.conf"    "Direwolf"
 check_config "$RADIO_HOME/linbpq/bpq32.cfg"           "LinBPQ"

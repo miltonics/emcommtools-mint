@@ -333,6 +333,7 @@ git push
 | `503 Service Unavailable` from a mirror during apt | That Ubuntu mirror is flaky. Look in `/etc/apt/sources.list.d/official-package-repositories.list` and change the mirror to `http://archive.ubuntu.com/ubuntu`, then `sudo apt update`. |
 | JS8Call can't connect to the radio (CAT error) | Run `et-info`. Make sure you logged out and back in after install. For truSDX, check `et-trusdx status`. Then check Settings > Radio in JS8Call. |
 | `et-radio` does not find the QMX | `ls -l /dev/ttyQMX` should exist when it's plugged in and on. If not, unplug and replug it. On some laptops `/dev/ttyACM0` is the fingerprint reader, not the radio. |
+| JS8Call or WSJT-X never reaches `rigctld`, or the radio doesn't key | In Settings > Radio: Rig `Hamlib NET rigctl`, Network Server `127.0.0.1:4532` (not just `4532`), PTT Method `CAT`. Fresh installs before Dec 28 2026 had the last two wrong. |
 | truSDX driver won't start | `et-trusdx log` shows why. Usually the radio isn't plugged in, or the USB port changed. `ls /dev/ttyTRUSDX` should exist when it's connected. |
 | truSDX audio missing in JS8Call | The driver runs as a background service and may not see your desktop's audio system. Note what `et-audio` shows and what `et-trusdx log` says, and it can be fixed in the trusdx role. |
 | No audio devices for the QMX | Run `et-audio` with the radio plugged in. The QMX shows up as "QMX Transceiver". |
