@@ -6,7 +6,13 @@ radioicons_radio_dir: "{{ radio_user_home }}/radio"
 radioicons_tracker_repo_url: "https://github.com/miltonics/JS8-tracker.git"
 radioicons_tracker_dir: "{{ radioicons_radio_dir }}/js8-tracker"
 
-# JS8Spotter (https://sitrepnet.com/js8spotter/): downloaded only
-# if no js8spotter.py is found under ~/radio. Set the URL to "" to skip it.
-radioicons_spotter_version: "1.21.0"
-radioicons_spotter_url: "https://sitrepnet.com/js8spotter-download/JS8Spotter_v{{ radioicons_spotter_version }}.zip"
+# JS8Spotter (https://sitrepnet.com/js8spotter/): downloaded only if no
+# js8spotter.py is found under ~/radio. The first one that works is used; the
+# second is the last version on the original author's site, because
+# sitrepnet.com sometimes answers with a web page instead of the zip.
+# Set the list to [] to skip JS8Spotter.
+radioicons_spotter_sources:
+  - version: "1.21.0"
+    url: "https://sitrepnet.com/js8spotter-download/JS8Spotter_v1.21.0.zip"
+  - version: "1.20"
+    url: "https://kf7mix.com/files/js8spotter/js8spotter-120_src.zip"

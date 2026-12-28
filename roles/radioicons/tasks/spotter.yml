@@ -1,0 +1,42 @@
+---
+# Try one JS8Spotter source, unless an earlier one worked. That check has to be
+# here: main.yml's own "when" is decided before the first source is tried.
+- name: "Get JS8Spotter {{ spotter_source.version }}"
+  when: radioicons_spotter.matched == 0
+  vars:
+    spotter_dir: "{{ radioicons_radio_dir }}/js8spotter-{{ spotter_source.version }}"
+  block:
+    - name: Create its folder
+      ansible.builtin.file:
+        path: "{{ spotter_dir }}"
+        state: directory
+        owner: "{{ radio_user }}"
+        group: "{{ radio_user }}"
+        mode: "0755"
+
+    - name: Download and unpack it
+      ansible.builtin.unarchive:
+        src: "{{ spotter_source.url }}"
+        dest: "{{ spotter_dir }}"
+        remote_src: true
+        owner: "{{ radio_user }}"
+        group: "{{ radio_user }}"
+
+    - name: Check that js8spotter.py is there
+      ansible.builtin.find:
+        paths: "{{ spotter_dir }}"
+        patterns: "js8spotter.py"
+        recurse: true
+        depth: 3
+      register: radioicons_spotter_new
+      failed_when: radioicons_spotter_new.matched == 0
+
+    # Set last, and not with register: a skipped task would wipe it
+    - name: Remember that JS8Spotter is there now
+      ansible.builtin.set_fact:
+        radioicons_spotter: {matched: 1}
+  rescue:
+    - name: Remove the empty folder
+      ansible.builtin.file:
+        path: "{{ spotter_dir }}"
+        state: absent

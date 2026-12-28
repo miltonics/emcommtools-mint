@@ -154,33 +154,26 @@
   register: radioicons_spotter
   tags: [radioicons]
 
-- name: Get JS8Spotter
+- name: Get JS8Spotter from the first site that works
+  ansible.builtin.include_tasks:
+    file: spotter.yml
+    apply:
+      tags: [radioicons]
+  loop: "{{ radioicons_spotter_sources }}"
+  loop_control:
+    loop_var: spotter_source
+    label: "{{ spotter_source.version }}"
+  tags: [radioicons]
+
+# Both sites being down should not stop the rest of the install
+- name: Note if JS8Spotter could not be downloaded
+  ansible.builtin.debug:
+    msg: >-
+      Could not download JS8Spotter. Start Radio works without it. To add it,
+      get the zip from https://sitrepnet.com/js8spotter/ and unzip it inside
+      {{ radioicons_radio_dir }}, or run this again later with
+      --tags radioicons.
   when:
     - radioicons_spotter.matched == 0
-    - radioicons_spotter_url | length > 0
+    - radioicons_spotter_sources | length > 0
   tags: [radioicons]
-  block:
-    - name: Create the JS8Spotter folder
-      ansible.builtin.file:
-        path: "{{ radioicons_radio_dir }}/js8spotter-{{ radioicons_spotter_version }}"
-        state: directory
-        owner: "{{ radio_user }}"
-        group: "{{ radio_user }}"
-        mode: "0755"
-
-    - name: Download and unpack JS8Spotter
-      ansible.builtin.unarchive:
-        src: "{{ radioicons_spotter_url }}"
-        dest: "{{ radioicons_radio_dir }}/js8spotter-{{ radioicons_spotter_version }}"
-        remote_src: true
-        owner: "{{ radio_user }}"
-        group: "{{ radio_user }}"
-  rescue:
-    # Its web site being down should not stop the rest of the install
-    - name: JS8Spotter was not downloaded
-      ansible.builtin.debug:
-        msg: >-
-          Could not download JS8Spotter. Start Radio works without it. To add
-          it, get the zip from https://sitrepnet.com/js8spotter/ and unzip it
-          inside {{ radioicons_radio_dir }}, or run this again later with
-          --tags radioicons.
