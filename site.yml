@@ -1,7 +1,7 @@
 ---
 # =============================================================================
 # Ham Radio Mint Setup - Master Playbook
-# Target: Linux Mint 21.x / 22.x (Ubuntu 22.04/24.04 base)
+# Target: Linux Mint 21.x / 22.x / 27 (Ubuntu 22.04/24.04/26.04 base)
 #
 # Usage:
 #   Full install:        ansible-playbook site.yml -K
@@ -20,6 +20,14 @@
 
   vars_files:
     - group_vars/all.yml
+
+  vars:
+    # Mint 27 (Ubuntu 26.04) uses sudo-rs as its sudo. It words the password
+    # prompt differently, and most Ansible versions wait for the old wording
+    # until they time out. Classic sudo is still there as sudo.ws, so use it
+    # when it exists. Mint 22 has no sudo.ws and keeps using plain sudo.
+    # https://github.com/ansible/ansible/issues/85837
+    ansible_become_exe: "{{ '/usr/bin/sudo.ws' if '/usr/bin/sudo.ws' is exists else 'sudo' }}"
 
   roles:
     # --- Foundation (always run first) ---
