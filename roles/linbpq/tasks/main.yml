@@ -62,6 +62,9 @@
     repo: "{{ linbpq_repo_url }}"
     dest: "{{ linbpq_src_dir }}"
     version: "{{ linbpq_version }}"
+    # Upstream rewrote its history in Dec 2026, so the pinned commit is no
+    # longer on any branch. Ask for it by name or the checkout fails.
+    refspec: "+{{ linbpq_version }}:refs/pinned/linbpq"
     force: true
   when: linbpq_needs_build
   tags: [linbpq]
