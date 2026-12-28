@@ -6,18 +6,17 @@
 # Audio devices are NOT set here — JS8Call-improved enumerates them
 # at first Settings > Audio open (Qt 6.9 FFmpeg backend, PipeWire required).
 
-[General]
+[Configuration]
+# JS8Call reads the callsign and grid from this section, not from [General].
 MyCall=
 MyGrid=
 
-[Configuration]
 # CAT via Hamlib NET rigctl (model 2) pointing at rigctld on localhost:4532.
-# et-mode rewrites these fields when a radio is selected.
+# CATNetworkPort needs the address too: "4532" alone is taken as a host name.
 Rig=Hamlib NET rigctl
-CATNetworkPort=4532
-CATNetworkServer=127.0.0.1
-PTTMethod=CAT
-SplitMode=None
+CATNetworkPort=127.0.0.1:4532
+PTTMethod=PTT_method_CAT
+SplitMode=split_mode_none
 
 # Reporting, for JS8-tracker and JS8Spotter (in ~/radio):
 #   JS8 JSON API on 127.0.0.1:2239, accepting requests so the tracker can
@@ -38,8 +37,7 @@ WSJTXProtocolEnabled=true
 WSJTXServer=127.0.0.1
 WSJTXServerPort=2237
 
-[Audio]
-# Leave blank — JS8Call-improved will enumerate PipeWire devices on first
-# Settings > Audio open. et-mode will update these at runtime.
+# Sound card: pick it in Settings > Audio the first time (Qt 6.9 FFmpeg
+# backend, PipeWire required). et-mode can fill it in at launch.
 SoundInName=
 SoundOutName=

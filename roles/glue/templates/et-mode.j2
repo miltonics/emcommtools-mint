@@ -90,31 +90,36 @@ start_and_wait_for_service() {
 sudo sed -i "s|^MODE=.*|MODE=\"${MODE_NAME}\"|" $STATE
 
 # ── Helper: set/add a key in an INI section ───────────────────────────────────
+# Only that section counts: the programs ignore the same key anywhere else.
 set_ini_key() {
-  local file="$1" section="$2" key="$3" value="$4"
+  local file="$1" tmp
   [ -f "$file" ] || touch "$file"
-  if grep -q "^${key}=" "$file"; then
-    sed -i "s|^${key}=.*|${key}=${value/|/\|}|" "$file"
-  elif grep -q "^\[${section}\]" "$file"; then
-    sed -i "/^\[${section}\]/a ${key}=${value}" "$file"
-  else
-    printf '\n[%s]\n%s=%s\n' "$section" "$key" "$value" >> "$file"
-  fi
+  tmp=$(mktemp) || return
+  INI_SEC="[$2]" INI_KEY="$3" INI_VAL="$4" awk '
+    BEGIN { sec = ENVIRON["INI_SEC"]; key = ENVIRON["INI_KEY"]; line = key "=" ENVIRON["INI_VAL"] }
+    function add() { if (inside && !done) { print line; done = 1 } }
+    /^\[/ { add(); inside = ($0 == sec) }
+    inside && index($0, key "=") == 1 { if (!done) print line; done = 1; next }
+    inside && $0 == "" { add() }
+    { print }
+    END { add(); if (!done) print "\n" sec "\n" line }
+  ' "$file" > "$tmp" && cat "$tmp" > "$file"
+  rm -f "$tmp"
 }
 
 # ── Helper: patch audio in INI-style config files ─────────────────────────────
 patch_audio_ini() {
   local FILE="$1"
   [ -f "$FILE" ] || return
-  set_ini_key "$FILE" Audio SoundInName  "$RADIO_AUDIO_CAPTURE"
-  set_ini_key "$FILE" Audio SoundOutName "$RADIO_AUDIO"
+  set_ini_key "$FILE" Configuration SoundInName  "$RADIO_AUDIO_CAPTURE"
+  set_ini_key "$FILE" Configuration SoundOutName "$RADIO_AUDIO"
 }
 # For Qt6/FFmpeg apps (JS8Call-improved, WSJT-X) — use PipeWire names
 patch_audio_ini_pw() {
   local FILE="$1"
   [ -f "$FILE" ] || return
-  set_ini_key "$FILE" Audio SoundInName  "${RADIO_AUDIO_CAPTURE_PW:-$RADIO_AUDIO_CAPTURE}"
-  set_ini_key "$FILE" Audio SoundOutName "${RADIO_AUDIO_PW:-$RADIO_AUDIO}"
+  set_ini_key "$FILE" Configuration SoundInName  "${RADIO_AUDIO_CAPTURE_PW:-$RADIO_AUDIO_CAPTURE}"
+  set_ini_key "$FILE" Configuration SoundOutName "${RADIO_AUDIO_PW:-$RADIO_AUDIO}"
 }
 
 # ── Mode logic ────────────────────────────────────────────────────────────────
@@ -122,23 +127,21 @@ case "$SEL" in
 
   1) # JS8Call
     patch_audio_ini_pw "${HOME}/.config/JS8Call.ini"
-    sed -i "s|^CATNetworkPort=.*|CATNetworkPort=4532|" "${HOME}/.config/JS8Call.ini"
-    sed -i "s|^CATNetworkServer=.*|CATNetworkServer=127.0.0.1|" "${HOME}/.config/JS8Call.ini"
-    sed -i "s|^CATSerialPort=.*|CATSerialPort=|" "${HOME}/.config/JS8Call.ini"
-    sed -i "s|^MyCall=.*|MyCall=${CALLSIGN}|"   "${HOME}/.config/JS8Call.ini"
-    sed -i "s|^MyGrid=.*|MyGrid=${GRIDSQUARE}|" "${HOME}/.config/JS8Call.ini"
+    JS8CALL_INI="${HOME}/.config/JS8Call.ini"
+    set_ini_key "$JS8CALL_INI" Configuration MyCall         "$CALLSIGN"
+    set_ini_key "$JS8CALL_INI" Configuration MyGrid         "$GRIDSQUARE"
+    set_ini_key "$JS8CALL_INI" Configuration CATNetworkPort "127.0.0.1:4532"
     echo "Starting JS8Call..."
     nohup js8call >/dev/null 2>&1 &
     ;;
 
   2) # WSJT-X
     WSJTX_INI="${HOME}/.config/WSJT-X.ini"
-    set_ini_key "$WSJTX_INI" General MyCall        "$CALLSIGN"
-    set_ini_key "$WSJTX_INI" General MyGrid        "$GRIDSQUARE"
-    set_ini_key "$WSJTX_INI" Rig     RigName       "Hamlib NET rigctl"
-    set_ini_key "$WSJTX_INI" Rig     CATNetworkPort "4532"
-    set_ini_key "$WSJTX_INI" Rig     CATNetworkServer "127.0.0.1"
-    set_ini_key "$WSJTX_INI" Rig     PTTMethod     "2"
+    set_ini_key "$WSJTX_INI" Configuration MyCall         "$CALLSIGN"
+    set_ini_key "$WSJTX_INI" Configuration MyGrid         "$GRIDSQUARE"
+    set_ini_key "$WSJTX_INI" Configuration Rig            "Hamlib NET rigctl"
+    set_ini_key "$WSJTX_INI" Configuration CATNetworkPort "127.0.0.1:4532"
+    set_ini_key "$WSJTX_INI" Configuration PTTMethod      "PTT_method_CAT"
     patch_audio_ini_pw "$WSJTX_INI"
     echo "Starting WSJT-X..."
     nohup wsjtx >/dev/null 2>&1 &
