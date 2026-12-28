@@ -28,8 +28,10 @@ jobs:
 
   # The runner's own user has passwordless sudo, so the jobs below never see a
   # password prompt. This one runs as a normal user who has to give a password,
-  # like on a real laptop, with Ansible from the same place bootstrap.sh gets
-  # it. It stops after the first step that needs the password.
+  # like on a real laptop. The Ansible version is pinned to one that can't
+  # read sudo-rs's prompt (newer ones can), so the 26.04 run fails if the
+  # playbook ever stops working around it. It stops after the first step that
+  # needs the password.
   password:
     name: Sudo password (${{ matrix.os }})
     needs: syntax
@@ -41,14 +43,13 @@ jobs:
         os: [ubuntu-24.04, ubuntu-26.04]
     steps:
       - uses: actions/checkout@v4
-      - name: Install Ansible the way bootstrap.sh does
+      - name: Install an Ansible that has the sudo-rs problem
         run: |
           sudo apt-get update
-          sudo apt-get install -y software-properties-common
-          sudo apt-add-repository --yes ppa:ansible/ansible
-          sudo apt-get update
-          sudo apt-get install -y ansible
-          ansible --version | head -1
+          sudo apt-get install -y python3-venv
+          sudo python3 -m venv /opt/ansible-pinned
+          sudo /opt/ansible-pinned/bin/pip install -q ansible==14.0.0 ansible-core==2.21.0
+          /opt/ansible-pinned/bin/ansible --version | head -1
       - name: Reach the first privileged step with a password
         run: |
           sudo useradd -m -s /bin/bash -G sudo citest
@@ -60,7 +61,7 @@ jobs:
           if sudo -u citest -H sudo -n true 2>/dev/null; then
             echo "citest has passwordless sudo, so this check proves nothing"; exit 1
           fi
-          sudo -u citest -H bash -c 'cd ~/repo && ANSIBLE_BECOME_ASK_PASS=False ANSIBLE_BECOME_PASSWORD_FILE=~/pw timeout 120 ansible-playbook site.yml --tags none'
+          sudo -u citest -H bash -c 'cd ~/repo && ANSIBLE_BECOME_ASK_PASS=False ANSIBLE_BECOME_PASSWORD_FILE=~/pw timeout 120 /opt/ansible-pinned/bin/ansible-playbook site.yml --tags none'
 
   install:
     name: Full install on Ubuntu 24.04
