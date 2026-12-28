@@ -53,9 +53,9 @@ After it finishes:
 
 1. **Log out and back in.** This adds you to the `dialout` and `audio` groups. Without it, programs can't open the radio's USB port.
 2. Run `et-user` once to set your callsign, grid, and Winlink password.
-3. Download JS8Spotter from https://kf7mix.com/js8spotter.html and unzip it anywhere inside `~/radio`. (It isn't on GitHub, so the playbook can't fetch it.)
-4. **On a second laptop:** the playbook creates an empty `~/radio` and the Start/Stop Radio icons, but not what goes inside. Copy the contents of `~/radio` over from the working laptop (it holds `start_radio.sh`, `stop_radio.sh`, JS8Spotter and JS8-tracker), or clone JS8-tracker into `~/radio/js8-tracker` and copy the two scripts by hand. The icons work as soon as `start_radio.sh` is there.
-5. **JS8Call reporting for JS8-tracker** is already switched on in a fresh `~/.config/JS8Call.ini`: the JSON API on 127.0.0.1 port 2239 (accepting requests) and the WSJT-X decode stream on 127.0.0.1 port 2237. If JS8Call was already set up on this laptop, the playbook leaves its settings alone, so check Settings > Reporting by hand.
+3. Plug in the radio, turn it on, and run `et-radio` to pick it.
+4. Click **Start Radio** on the desktop. The playbook has put everything it needs in `~/radio`: `start_radio.sh`, `stop_radio.sh`, JS8-tracker and JS8Spotter. JS8Call gets the callsign and grid you gave `et-user`. The first time, open Settings > Audio in JS8Call and pick the radio's sound card. If JS8Spotter's web site was down during the install, get the zip from https://sitrepnet.com/js8spotter/ and unzip it anywhere inside `~/radio`.
+5. **JS8Call reporting for JS8-tracker** is already switched on in a fresh `~/.config/JS8Call.ini`: the JSON API on 127.0.0.1 port 2239 (accepting requests) and the WSJT-X decode stream on 127.0.0.1 port 2237. So is the TCP API on port 2442, which JS8Spotter uses. If JS8Call was already set up on this laptop, the playbook leaves its settings alone, so check Settings > Reporting by hand.
 
 ### What install-basic.sh includes
 
@@ -69,9 +69,9 @@ It skips chattervox, APRS (yaac) and Kiwix (offline Wikipedia, a very large down
 
 ### Start Radio / Stop Radio
 
-The Start Radio and Stop Radio icons run your own scripts, `~/radio/start_radio.sh` and `~/radio/stop_radio.sh`. They start JS8Call, then JS8Spotter, then the JS8-tracker map backend, for the QMX+.
+The Start Radio and Stop Radio icons run `~/radio/start_radio.sh` and `~/radio/stop_radio.sh`. Start Radio starts radio control (`rigctld`, only if JS8Call is set to use it), then JS8Call, JS8Spotter and the JS8-tracker map. Anything that isn't installed is skipped. To use a newer JS8Call or JS8Spotter, put it inside `~/radio`: the script picks the newest one it finds there.
 
-**The playbook never writes the scripts in `~/radio`.** The `radioicons` role only creates the folder and the two icons, and it leaves icons that are already on the desktop alone. The `launcher` role that used to write those scripts (with a truSDX/QMX picker) is switched off in `site.yml` and left out of `install-basic.sh`, because it overwrote the working scripts and broke JS8-tracker. The role is still in `roles/launcher/` as the starting point for a radio picker later.
+**The playbook never changes what is already in `~/radio`.** The `radioicons` role adds the scripts, JS8-tracker, JS8Spotter and the icons only when they are missing, so your own edits are safe. To get a fresh copy of a script, delete it and run `ansible-playbook site.yml -K --tags radioicons`. The older `launcher` role, which overwrote the scripts, stays switched off in `site.yml`. It is kept in `roles/launcher/` as the starting point for a radio picker later.
 
 JS8-tracker map: open http://127.0.0.1:5000 in a browser while the radio is running.
 
@@ -331,6 +331,7 @@ git push
 | `Could not resolve 'archive.ubuntu.com'` | DNS/network problem, not the playbook. Check with `ping -c 2 archive.ubuntu.com`. If a VPN is on, turn it off and retry. |
 | `503 Service Unavailable` from a mirror during apt | That Ubuntu mirror is flaky. Look in `/etc/apt/sources.list.d/official-package-repositories.list` and change the mirror to `http://archive.ubuntu.com/ubuntu`, then `sudo apt update`. |
 | JS8Call can't connect to the radio (CAT error) | Run `et-info`. Make sure you logged out and back in after install. For truSDX, check `et-trusdx status`. Then check Settings > Radio in JS8Call. |
+| `et-radio` does not find the QMX | `ls -l /dev/ttyQMX` should exist when it's plugged in and on. If not, unplug and replug it. On some laptops `/dev/ttyACM0` is the fingerprint reader, not the radio. |
 | truSDX driver won't start | `et-trusdx log` shows why. Usually the radio isn't plugged in, or the USB port changed. `ls /dev/ttyTRUSDX` should exist when it's connected. |
 | truSDX audio missing in JS8Call | The driver runs as a background service and may not see your desktop's audio system. Note what `et-audio` shows and what `et-trusdx log` says, and it can be fixed in the trusdx role. |
 | No audio devices for the QMX | Run `et-audio` with the radio plugged in. The QMX shows up as "QMX Transceiver". |
@@ -358,7 +359,7 @@ git push
 |---|---|
 | `~/emcommtools-mint/` | This project (the playbook). |
 | `~/emcommtools-mint/group_vars/all.yml` | Settings for the playbook: which optional pieces install, download URLs, install methods. |
-| `~/radio/` | Your own start_radio.sh, stop_radio.sh, js8-tracker, JS8Spotter. Not managed by the playbook. |
+| `~/radio/` | start_radio.sh, stop_radio.sh, js8-tracker, JS8Spotter. The playbook adds what is missing and never changes what is there. |
 | `~/radio/logs/` | Logs from programs started by Start Radio (`js8call.log`, `js8tracker.log`, ...). Look here when something closes right after starting. |
 | `~/truSDX-Linux/` | The truSDX driver. |
 | `/etc/hamradio/state` | Your callsign, grid, chosen radio, and mode (written by `et-user`, `et-radio`, `et-mode`). |
@@ -383,5 +384,5 @@ git push
 | Radio | How it connects |
 |---|---|
 | (tr)uSDX | USB (CH340 chip, shows up as `/dev/ttyTRUSDX`). The truSDX driver turns its single USB connection into normal CAT control and audio. Start it with `et-trusdx start`. |
-| QRP Labs QMX | USB (shows up as `/dev/ttyACM0` plus a "QMX Transceiver" sound card). Hamlib model 2052. No driver needed. |
+| QRP Labs QMX | USB (shows up as `/dev/ttyQMX`, whatever `ttyACM` number it gets, plus a "QMX Transceiver" sound card). Hamlib model 2052. No driver needed. |
 | BTECH UV-PRO | Bluetooth, using the radio's built-in KISS TNC. Packet and Winlink only (no audio). See `et-uv-pro`. |

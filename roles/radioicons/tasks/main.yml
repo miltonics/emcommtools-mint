@@ -1,15 +1,29 @@
 ---
 # roles/radioicons/tasks/main.yml
-# Fresh-install helper for the hand-managed ~/radio folder.
+# Sets up ~/radio so Start Radio / Stop Radio work on a fresh install, for
+# any username:
+#   - ~/radio, ~/radio/logs, and the desktop and app menu icons
+#   - start_radio.sh and stop_radio.sh
+#   - JS8-tracker (from GitHub) and JS8Spotter (from its own web site)
 #
-# Creates ~/radio and ~/radio/logs and puts Start Radio / Stop Radio icons
-# on the desktop and in the app menu. It never writes start_radio.sh,
-# stop_radio.sh, js8-tracker or JS8Spotter: those are copied from the
-# working laptop (see docs/GUIDE.md). The launcher role, which did write them,
-# stays disabled.
-#
-# Safe to run on a working laptop: existing folders are left as they are
-# and existing desktop icons are not overwritten.
+# Everything inside ~/radio is added ONLY IF MISSING. On a working laptop the
+# existing scripts, JS8-tracker, JS8Spotter and icons are never changed.
+# The launcher role, which did overwrite them, stays disabled.
+
+- name: Install what JS8Spotter and JS8-tracker need
+  ansible.builtin.apt:
+    name:
+      - git
+      - python3-venv
+      - python3-pip
+      - python3-requests
+      - python3-tk
+      - python3-pil
+      - python3-pil.imagetk
+      - unzip
+      - xdg-user-dirs
+    state: present
+  tags: [radioicons]
 
 - name: Create ~/radio and ~/radio/logs
   ansible.builtin.file:
@@ -88,18 +102,85 @@
   failed_when: false
   tags: [radioicons]
 
-- name: Check for start_radio.sh
-  ansible.builtin.stat:
-    path: "{{ radioicons_radio_dir }}/start_radio.sh"
-  register: radioicons_start_script
+- name: Install start_radio.sh and stop_radio.sh (only if missing)
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ radioicons_radio_dir }}/{{ item }}"
+    owner: "{{ radio_user }}"
+    group: "{{ radio_user }}"
+    mode: "0755"
+    force: false
+  loop:
+    - start_radio.sh
+    - stop_radio.sh
   tags: [radioicons]
 
-- name: Note if ~/radio still needs its scripts
-  ansible.builtin.debug:
-    msg: >-
-      The Start/Stop Radio icons are in place, but
-      {{ radioicons_radio_dir }}/start_radio.sh is not there yet.
-      Copy ~/radio from your working laptop (see docs/GUIDE.md) and the icons
-      will work.
-  when: not radioicons_start_script.stat.exists
+# --- JS8-tracker (only if missing) ---------------------------------------
+
+- name: Check for JS8-tracker
+  ansible.builtin.stat:
+    path: "{{ radioicons_tracker_dir }}"
+  register: radioicons_tracker
   tags: [radioicons]
+
+- name: Clone JS8-tracker
+  ansible.builtin.git:
+    repo: "{{ radioicons_tracker_repo_url }}"
+    dest: "{{ radioicons_tracker_dir }}"
+    version: main
+    update: false
+  become: true
+  become_user: "{{ radio_user }}"
+  when: not radioicons_tracker.stat.exists
+  tags: [radioicons]
+
+- name: Set up JS8-tracker (its own install.sh)
+  ansible.builtin.command:
+    cmd: ./install.sh
+    chdir: "{{ radioicons_tracker_dir }}"
+    creates: "{{ radioicons_tracker_dir }}/venv/bin/uvicorn"
+  become: true
+  become_user: "{{ radio_user }}"
+  tags: [radioicons]
+
+# --- JS8Spotter (only if missing) ----------------------------------------
+
+- name: Look for an existing JS8Spotter
+  ansible.builtin.find:
+    paths: "{{ radioicons_radio_dir }}"
+    patterns: "js8spotter.py"
+    recurse: true
+    depth: 4
+  register: radioicons_spotter
+  tags: [radioicons]
+
+- name: Get JS8Spotter
+  when:
+    - radioicons_spotter.matched == 0
+    - radioicons_spotter_url | length > 0
+  tags: [radioicons]
+  block:
+    - name: Create the JS8Spotter folder
+      ansible.builtin.file:
+        path: "{{ radioicons_radio_dir }}/js8spotter-{{ radioicons_spotter_version }}"
+        state: directory
+        owner: "{{ radio_user }}"
+        group: "{{ radio_user }}"
+        mode: "0755"
+
+    - name: Download and unpack JS8Spotter
+      ansible.builtin.unarchive:
+        src: "{{ radioicons_spotter_url }}"
+        dest: "{{ radioicons_radio_dir }}/js8spotter-{{ radioicons_spotter_version }}"
+        remote_src: true
+        owner: "{{ radio_user }}"
+        group: "{{ radio_user }}"
+  rescue:
+    # Its web site being down should not stop the rest of the install
+    - name: JS8Spotter was not downloaded
+      ansible.builtin.debug:
+        msg: >-
+          Could not download JS8Spotter. Start Radio works without it. To add
+          it, get the zip from https://sitrepnet.com/js8spotter/ and unzip it
+          inside {{ radioicons_radio_dir }}, or run this again later with
+          --tags radioicons.

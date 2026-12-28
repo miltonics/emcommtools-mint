@@ -1,3 +1,12 @@
 ---
 # roles/radioicons/defaults/main.yml
 radioicons_radio_dir: "{{ radio_user_home }}/radio"
+
+# JS8-tracker: cloned and set up only if ~/radio/js8-tracker is not there yet.
+radioicons_tracker_repo_url: "https://github.com/miltonics/JS8-tracker.git"
+radioicons_tracker_dir: "{{ radioicons_radio_dir }}/js8-tracker"
+
+# JS8Spotter (https://sitrepnet.com/js8spotter/): downloaded only
+# if no js8spotter.py is found under ~/radio. Set the URL to "" to skip it.
+radioicons_spotter_version: "1.21.0"
+radioicons_spotter_url: "https://sitrepnet.com/js8spotter-download/JS8Spotter_v{{ radioicons_spotter_version }}.zip"

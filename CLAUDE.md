@@ -6,7 +6,7 @@ GitHub: https://github.com/miltonics/emcommtools-mint
 
 ## Station
 - Operator: Milton KE8SWO, EN82
-- Radios: QRP Labs QMX+ (hamlib model 2052, /dev/ttyACM0), truSDX, BTECH UV-PRO (Bluetooth KISS TNC)
+- Radios: QRP Labs QMX+ (hamlib model 2052, /dev/ttyQMX), truSDX, BTECH UV-PRO (Bluetooth KISS TNC)
 - Radio laptop: Dell Latitude 5420
 - OS: Linux Mint 22 Cinnamon, Ubuntu Noble base
 
@@ -18,9 +18,11 @@ Nov 2026: added roles uvpro (et-uv-pro) and mercury, and et-winlink in the pat r
 Sandbox-tested (roles run clean, Pat drives Mercury's TNC, keying via rigctld).
 NOT yet tested on real hardware: Bluetooth pairing/rfcomm, on-air packet, on-air Mercury.
 
-The launcher role is disabled in site.yml on purpose. ~/radio is hand-managed.
+The launcher role is disabled in site.yml on purpose. The radioicons role adds
+start_radio.sh, stop_radio.sh, js8-tracker and JS8Spotter to ~/radio only when they
+are missing. It must never change ones that exist.
 ~/radio/js8-tracker (its own git repo) is open for work: edit and commit there as asked.
-Still ask before touching start_radio.sh, stop_radio.sh or JS8Spotter, and leave the
+Still ask before touching the start_radio.sh, stop_radio.sh or JS8Spotter on a laptop, and leave the
 launcher role disabled.
 
 ## Reimplementation Order

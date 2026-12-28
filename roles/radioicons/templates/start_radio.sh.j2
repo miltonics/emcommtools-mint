@@ -1,0 +1,134 @@
+#!/bin/bash
+# =============================================================
+# start_radio.sh: launch the radio programs
+#
+#   1. rigctld      radio control, only if JS8Call is set to use it
+#   2. JS8Call      newest ~/radio/JS8Call*.AppImage, else js8call
+#   3. JS8Spotter   newest js8spotter.py found under ~/radio
+#   4. JS8-tracker  map at http://127.0.0.1:5000
+#
+# Anything not installed is skipped. Stop everything with stop_radio.sh.
+#
+# Written once by emcommtools-mint (roles/radioicons). The playbook never
+# overwrites this file, so edit it as you like. To get a fresh copy, delete
+# it and run: ansible-playbook site.yml -K --tags radioicons
+# =============================================================
+{% raw %}
+RADIO_DIR="$(dirname "$(readlink -f "$0")")"
+TRACKER_DIR="$RADIO_DIR/js8-tracker"
+LOG_DIR="$RADIO_DIR/logs"
+JS8CALL_INI="$HOME/.config/JS8Call.ini"
+STATE="${STATE:-/etc/hamradio/state}"
+
+mkdir -p "$LOG_DIR"
+
+# Print a message; from the desktop icon there is no terminal, so pop it up.
+say() {
+    echo "[start_radio] $*"
+    if [ ! -t 1 ] && command -v notify-send >/dev/null; then
+        notify-send "Start Radio" "$*" 2>/dev/null
+    fi
+}
+
+# is_running NAME PATTERN: the PID file is ours and not left from before a reboot
+is_running() {
+    local pid
+    pid=$(cat "$LOG_DIR/$1.pid" 2>/dev/null) || return 1
+    [ -n "$pid" ] && tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -qi "$2"
+}
+
+# launch NAME FOLDER COMMAND...: run in the background, keep its log and PID
+launch() {
+    local name=$1 dir=$2; shift 2
+    ( cd "$dir" && exec nohup "$@" ) > "$LOG_DIR/$name.log" 2>&1 < /dev/null &
+    echo $! > "$LOG_DIR/$name.pid"
+    echo "[start_radio] $name started (PID $!)"
+}
+
+port_open() { (echo > "/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+
+state_get() { grep "^$1=" "$STATE" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'; }
+
+# ── 1. Radio control ──────────────────────────────────────
+# et-radio starts rigctld when you pick a radio, but it does not come back
+# after a reboot. Leave it alone if JS8Call talks to the radio directly.
+MODEL=$(state_get RADIO_MODEL)
+PORT=$(state_get RADIO_PORT)
+if grep -q '^Rig=Hamlib NET rigctl' "$JS8CALL_INI" 2>/dev/null && ! port_open 4532; then
+    case "$(state_get RADIO)" in
+        ""|none)
+            say "No radio picked yet. Run et-radio in a terminal with the radio plugged in." ;;
+        *uSDX*)
+            systemctl is-active --quiet trusdx || say "The truSDX driver is not running. Run: et-trusdx start" ;;
+        *)
+            if [[ "$MODEL" =~ ^[0-9]+$ ]] && [ "$MODEL" != 1 ]; then
+                if [ -e "$PORT" ]; then
+                    launch rigctld "$RADIO_DIR" /usr/local/bin/start-rigctld "$MODEL"
+                    sleep 1
+                else
+                    say "$(state_get RADIO) not found at $PORT. Plug it in and turn it on. If it is, run et-radio again."
+                fi
+            fi ;;
+    esac
+fi
+
+# ── 2. JS8Call ────────────────────────────────────────────
+# First start on a new laptop: fill in the callsign and grid from et-user.
+if [ -f "$JS8CALL_INI" ]; then
+    CALL=$(state_get CALLSIGN)
+    GRID=$(state_get GRIDSQUARE)
+    [ -n "$CALL" ] && sed -i "s|^MyCall=\$|MyCall=$CALL|" "$JS8CALL_INI"
+    [ -n "$GRID" ] && sed -i "s|^MyGrid=\$|MyGrid=$GRID|" "$JS8CALL_INI"
+fi
+
+JS8CALL=$(find "$RADIO_DIR" -maxdepth 1 -name 'JS8Call*.AppImage' | sort -V | tail -1)
+if [ -n "$JS8CALL" ]; then
+    chmod +x "$JS8CALL"
+else
+    JS8CALL=$(command -v js8call)
+fi
+
+if is_running js8call js8cal; then
+    say "JS8Call is already running."
+elif [ -z "$JS8CALL" ]; then
+    say "JS8Call not found. Run the playbook with --tags js8call."
+else
+    launch js8call "$RADIO_DIR" "$JS8CALL"
+    # JS8Spotter needs JS8Call's TCP port, so wait for it (up to 30 s)
+    echo -n "[start_radio] Waiting for JS8Call TCP port 2442..."
+    for i in $(seq 1 30); do
+        if port_open 2442; then echo " ready (${i}s)"; break; fi
+        sleep 1
+    done
+    if [ "$i" -eq 30 ]; then
+        echo ""
+        say "JS8Call has not opened TCP port 2442. In JS8Call: File > Settings > Reporting, turn on the TCP Server API."
+    fi
+fi
+
+# ── 3. JS8Spotter ─────────────────────────────────────────
+SPOTTER=$(find "$RADIO_DIR" -maxdepth 4 -name js8spotter.py -printf '%T@ %p\n' 2>/dev/null | sort -n | tail -1 | cut -d' ' -f2-)
+if [ -z "$SPOTTER" ]; then
+    echo "[start_radio] JS8Spotter not found under $RADIO_DIR, skipping"
+elif is_running js8spotter js8spotter; then
+    echo "[start_radio] JS8Spotter is already running"
+else
+    launch js8spotter "$(dirname "$SPOTTER")" python3 "$SPOTTER"
+fi
+
+# ── 4. JS8-tracker ────────────────────────────────────────
+if [ ! -x "$TRACKER_DIR/venv/bin/python3" ]; then
+    say "JS8-tracker is not set up. Run: $TRACKER_DIR/install.sh"
+elif is_running js8tracker js8_tracker; then
+    echo "[start_radio] JS8-tracker is already running"
+elif port_open 5000; then
+    echo "[start_radio] Port 5000 is in use, so JS8-tracker is probably running already"
+else
+    launch js8tracker "$TRACKER_DIR" venv/bin/python3 js8_tracker_backend.py
+fi
+
+echo ""
+echo "[start_radio] JS8-tracker map: http://127.0.0.1:5000"
+echo "[start_radio] Logs: $LOG_DIR"
+echo "[start_radio] To stop everything: $RADIO_DIR/stop_radio.sh"
+{% endraw %}

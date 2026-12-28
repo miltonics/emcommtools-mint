@@ -181,6 +181,28 @@ check_config "$RADIO_HOME/linbpq/bpq32.cfg"           "LinBPQ"
 check_config "$RADIO_HOME/.config/pat/config.json"    "Pat"
 check_config "$RADIO_HOME/.config/paracon/paracon.cfg" "Paracon"
 
+# ── ~/radio (Start Radio / Stop Radio) ────────────────────────────────────────
+section "Start Radio / Stop Radio"
+
+for f in start_radio.sh stop_radio.sh; do
+  if [ -x "$RADIO_HOME/radio/$f" ] && bash -n "$RADIO_HOME/radio/$f"; then
+    pass "~/radio/$f ready"
+  else
+    fail "~/radio/$f missing or broken (add it with: ansible-playbook site.yml -K --tags radioicons)"
+  fi
+done
+if [ -x "$RADIO_HOME/radio/js8-tracker/venv/bin/python3" ]; then
+  pass "JS8-tracker set up"
+else
+  fail "JS8-tracker not set up in ~/radio/js8-tracker"
+fi
+SPOTTER=$(find "$RADIO_HOME/radio" -maxdepth 4 -name js8spotter.py 2>/dev/null | head -1)
+if [ -n "$SPOTTER" ]; then
+  pass "JS8Spotter found: $SPOTTER"
+else
+  warn "JS8Spotter not found under ~/radio (Start Radio skips it)"
+fi
+
 # ── Systemd services ──────────────────────────────────────────────────────────
 section "Systemd Services"
 
@@ -405,10 +427,10 @@ section "QMX+ (plug in to test)"
 
 if lsusb 2>/dev/null | grep -qi "0483:a34c\|0483:a34f\|QRP Labs\|QMX"; then
   pass "QMX+ detected on USB"
-  if ls /dev/ttyACM* /dev/ttyUSB* 2>/dev/null | head -1 | grep -q tty; then
-    pass "QMX+ serial port present"
+  if [ -e /dev/ttyQMX ]; then
+    pass "QMX+ serial port present: /dev/ttyQMX is $(readlink -f /dev/ttyQMX)"
   else
-    warn "QMX+ USB detected but no serial port — check udev rules"
+    warn "QMX+ USB detected but no /dev/ttyQMX — unplug and replug it, then check udev rules"
   fi
 else
   warn "QMX+ not detected — plug in to test USB detection"
