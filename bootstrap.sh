@@ -46,7 +46,19 @@ fi
 # ── Install required Ansible collections ─────────────────────────────────────
 echo ""
 echo "Installing Ansible collections..."
-ansible-galaxy collection install community.general --upgrade
+# The ansible package already includes community.general; this only fetches a
+# newer copy. If Galaxy is down or unreachable, carry on with the copy we have.
+if ! ansible-galaxy collection install community.general --upgrade; then
+  echo ""
+  if ansible-galaxy collection list community.general 2>/dev/null | grep -q '^community\.general '; then
+    echo "NOTE: Couldn't update community.general from Ansible Galaxy (see the error above)."
+    echo "Continuing with the copy already on this computer."
+  else
+    echo "ERROR: Couldn't download community.general, and there is no copy on this computer."
+    echo "Check your internet connection, or try again later if galaxy.ansible.com is down."
+    exit 1
+  fi
+fi
 
 # ── Run the playbook ──────────────────────────────────────────────────────────
 echo ""
