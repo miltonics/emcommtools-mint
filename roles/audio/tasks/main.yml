@@ -32,8 +32,11 @@
   ansible.builtin.copy:
     dest: /etc/modprobe.d/snd-aloop.conf
     content: |
-      # ALSA loopback: 2 subdevices — card 0 for apps, card 1 for monitors
-      options snd-aloop enable=1 index=0 pcm_substreams=8
+      # ALSA loopback: device 0 and device 1 are the two ends of the cable.
+      # index=-2 means "any free card number except 0". Card 0 is left for the
+      # built-in sound card; forcing index=0 fails with "No such device" when
+      # that card is already loaded. Refer to this card by name (hw:Loopback).
+      options snd-aloop enable=1 index=-2 pcm_substreams=8
     owner: root
     group: root
     mode: "0644"
