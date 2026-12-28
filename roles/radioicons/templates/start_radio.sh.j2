@@ -113,6 +113,24 @@ if [ -z "$SPOTTER" ]; then
 elif is_running js8spotter js8spotter; then
     echo "[start_radio] JS8Spotter is already running"
 else
+    # First start: give it the callsign and grid from et-user. Only its own
+    # "FILL" placeholder is replaced, never something you typed in.
+    SPOTTER_DIR=$(dirname "$SPOTTER")
+    if [ ! -f "$SPOTTER_DIR/js8spotter.db" ] && [ -f "$SPOTTER_DIR/js8spotter.db.blank" ]; then
+        cp "$SPOTTER_DIR/js8spotter.db.blank" "$SPOTTER_DIR/js8spotter.db"   # as JS8Spotter does itself
+    fi
+    if [ -f "$SPOTTER_DIR/js8spotter.db" ]; then
+        python3 - "$SPOTTER_DIR/js8spotter.db" "$(state_get CALLSIGN)" "$(state_get GRIDSQUARE)" <<'EOF'
+import sqlite3, sys
+try:
+    with sqlite3.connect(sys.argv[1], timeout=3) as db:
+        for name, value in (("callsign", sys.argv[2].upper()), ("grid", sys.argv[3].upper())):
+            if value:
+                db.execute("UPDATE setting SET value = ? WHERE name = ? AND value IN ('FILL', '')", (value, name))
+except sqlite3.Error as e:
+    print(f"[start_radio] Could not fill in JS8Spotter's callsign: {e}")
+EOF
+    fi
     launch js8spotter "$(dirname "$SPOTTER")" python3 "$SPOTTER"
 fi
 

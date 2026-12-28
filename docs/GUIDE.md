@@ -54,7 +54,7 @@ After it finishes:
 1. **Log out and back in.** This adds you to the `dialout` and `audio` groups. Without it, programs can't open the radio's USB port.
 2. Run `et-user` once to set your callsign, grid, and Winlink password.
 3. Plug in the radio, turn it on, and run `et-radio` to pick it.
-4. Click **Start Radio** on the desktop. The playbook has put everything it needs in `~/radio`: `start_radio.sh`, `stop_radio.sh`, JS8-tracker and JS8Spotter. JS8Call gets the callsign and grid you gave `et-user`. The first time, open Settings > Audio in JS8Call and pick the radio's sound card. If JS8Spotter's web site was down during the install, get the zip from https://sitrepnet.com/js8spotter/ and unzip it anywhere inside `~/radio`.
+4. Click **Start Radio** on the desktop. The playbook has put everything it needs in `~/radio`: `start_radio.sh`, `stop_radio.sh`, JS8-tracker and JS8Spotter. JS8Call and JS8Spotter get the callsign and grid you gave `et-user`. The first time, open Settings > Audio in JS8Call and pick the radio's sound card. If JS8Spotter's web site was down during the install, get the zip from https://sitrepnet.com/js8spotter/ and unzip it anywhere inside `~/radio`.
 5. **JS8Call reporting for JS8-tracker** is already switched on in a fresh `~/.config/JS8Call.ini`: the JSON API on 127.0.0.1 port 2239 (accepting requests) and the WSJT-X decode stream on 127.0.0.1 port 2237. So is the TCP API on port 2442, which JS8Spotter uses. If JS8Call was already set up on this laptop, the playbook leaves its settings alone, so check Settings > Reporting by hand.
 
 ### What install-basic.sh includes
