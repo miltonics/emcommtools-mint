@@ -328,6 +328,7 @@ git push
 | Symptom | Check / fix |
 |---|---|
 | Wall of `[WARNING]: Unable to parse ... as an inventory source` at the start of every run | Harmless. Ansible is scanning the project folder. The play itself runs fine. |
+| `Timed out waiting for become success or become password prompt` (Mint 27) | Your copy of the playbook is from before this was fixed. Run `git pull` in the playbook folder, then run the same command again. |
 | `Could not resolve 'archive.ubuntu.com'` | DNS/network problem, not the playbook. Check with `ping -c 2 archive.ubuntu.com`. If a VPN is on, turn it off and retry. |
 | `503 Service Unavailable` from a mirror during apt | That Ubuntu mirror is flaky. Look in `/etc/apt/sources.list.d/official-package-repositories.list` and change the mirror to `http://archive.ubuntu.com/ubuntu`, then `sudo apt update`. |
 | JS8Call can't connect to the radio (CAT error) | Run `et-info`. Make sure you logged out and back in after install. For truSDX, check `et-trusdx status`. Then check Settings > Radio in JS8Call. |
