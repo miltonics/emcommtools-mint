@@ -68,9 +68,29 @@ if echo "$RADIO_NAME" | grep -qi "trusdx"; then
   RADIO_PORT="/tmp/trusdx_cat"
   echo "Using truSDX virtual CAT port: $RADIO_PORT"
   sudo systemctl start trusdx 2>/dev/null && echo "truSDX service started." || true
+# The QMX has a fixed name (udev rule in roles/base), so no need to guess
+elif [[ "$RADIO_NAME" == *QMX* ]] && [ -e /dev/ttyQMX ]; then
+  RADIO_PORT="/dev/ttyQMX"
+  echo "Found the QMX: $RADIO_PORT (now $(readlink -f /dev/ttyQMX))"
 else
   echo "Detecting USB serial ports..."
-  PORTS=($(ls /dev/ttyUSB* /dev/ttyACM* 2>/dev/null))
+  # What is plugged into a port, from its /dev/serial/by-id name
+  port_label() {
+    local l
+    for l in /dev/serial/by-id/*; do
+      [ "$(readlink -f "$l")" = "$1" ] && basename "$l" && return
+    done
+  }
+  PORTS=()
+  for p in /dev/ttyUSB* /dev/ttyACM*; do
+    [ -e "$p" ] || continue
+    # Some laptops' fingerprint readers show up as a serial port
+    if port_label "$p" | grep -qi fingerprint; then
+      echo "Skipping $p (fingerprint reader)"
+      continue
+    fi
+    PORTS+=("$p")
+  done
   if [ "${#PORTS[@]}" -eq 0 ]; then
     echo "No USB serial ports found. Is the radio plugged in?"
     echo "You can set the port manually or plug in the radio and re-run et-radio."
@@ -83,7 +103,7 @@ else
     echo "Multiple ports found:"
     j=1
     for p in "${PORTS[@]}"; do
-      printf "  %d) %s\n" $j "$p"
+      printf "  %d) %s  %s\n" $j "$p" "$(port_label "$p")"
       ((j++))
     done
     read -p "Select port number: " PSEL

@@ -23,7 +23,7 @@
   ansible.builtin.copy:
     dest: /etc/hamradio/rigctld.env
     content: |
-      RADIO_PORT=/dev/ttyACM0
+      RADIO_PORT=/dev/ttyQMX
       RADIO_BAUD=115200
       RADIO_PTT=NONE
     owner: root

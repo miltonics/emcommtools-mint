@@ -24,8 +24,12 @@ chmod +x bootstrap.sh
 ./bootstrap.sh
 ```
 
-After the playbook finishes, run `et-user` to set your callsign and identity.
-Then log out and back in so group changes (dialout, audio, plugdev) take effect.
+After the playbook finishes:
+
+1. Log out and back in so group changes (dialout, audio, plugdev) take effect.
+2. Run `et-user` to set your callsign, grid and Winlink password.
+3. Plug in the radio and run `et-radio`.
+4. Click **Start Radio** on the desktop. It works for any username.
 
 ### 2. Re-deploying to a new machine
 
@@ -225,7 +229,7 @@ hamradio-mint-setup/
 │   ├── kiwix/            # Offline content
 │   ├── trusdx/           # (tr)uSDX driver
 │   ├── glue/             # et-user, et-radio, et-mode, et-info, etc.
-│   └── radioicons/       # ~/radio folder + Start/Stop Radio icons (no scripts)
+│   └── radioicons/       # ~/radio: Start/Stop Radio, JS8-tracker, JS8Spotter (adds only what is missing)
 └── docs/
     └── ARDOP_NOTES.md    # Kernel tuning notes for ARDOP
 ```
@@ -253,7 +257,7 @@ hamradio-mint-setup/
 - [x] BTECH UV-PRO Bluetooth TNC (`et-uv-pro`, see docs/GUIDE.md); needs on-air test
 - [x] Mercury HF modem + Pat (`et-winlink mercury`); needs on-air test
 - [x] Packet BBS client (Paracon) and own node/BBS (LinBPQ, built 64-bit from source), UV-PRO or Direwolf; needs on-air test
-- [ ] Radio picker for Start Radio (roles/launcher is disabled; ~/radio is hand-managed)
+- [ ] Radio picker for Start Radio (roles/launcher is disabled; roles/radioicons never changes existing scripts)
 - [ ] Direwolf MYCALL and PTT are not yet written by et-mode (sound card packet modes)
 - [x] `et-predict` ported (HF propagation map, see docs/GUIDE.md)
 - [x] `et-aircraft` ported (RTL-SDR aircraft tracker, see docs/GUIDE.md)

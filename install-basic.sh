@@ -8,10 +8,10 @@
 #           et-predict (offline HF propagation map, VOACAP), and
 #           et-aircraft (RTL-SDR aircraft tracker), plus SDR++,
 #           the conky status widget, and the ~/radio folder with
-#           Start/Stop Radio desktop icons.
+#           JS8-tracker, JS8Spotter and Start/Stop Radio desktop icons.
 # Skips:    chattervox, APRS, Kiwix.
-# Never writes the scripts inside ~/radio (start_radio.sh, stop_radio.sh,
-# js8-tracker, JS8Spotter): copy those from your working laptop.
+# Whatever is already inside ~/radio (start_radio.sh, stop_radio.sh,
+# js8-tracker, JS8Spotter) is left alone; only missing pieces are added.
 #
 # Usage:  ./install-basic.sh
 

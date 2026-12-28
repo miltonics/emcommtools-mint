@@ -95,6 +95,18 @@
       SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d4", \
         SYMLINK+="ttyTRUSDX", MODE="0666", GROUP="dialout"
 
+      # QRP Labs QMX / QMX+: /dev/ttyQMX, whatever ttyACM number it gets.
+      # The radio can be set to offer 2 or 3 serial ports; the name goes to
+      # the first one (the lowest interface number).
+      SUBSYSTEM=="tty", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="a34c", \
+        SYMLINK+="ttyQMX", MODE="0666", GROUP="dialout", ENV{ET_QMX}="1"
+      ENV{ET_QMX}=="1", ENV{ID_USB_INTERFACE_NUM}=="00", OPTIONS+="link_priority=90"
+      ENV{ET_QMX}=="1", ENV{ID_USB_INTERFACE_NUM}=="01", OPTIONS+="link_priority=80"
+      ENV{ET_QMX}=="1", ENV{ID_USB_INTERFACE_NUM}=="02", OPTIONS+="link_priority=70"
+      ENV{ET_QMX}=="1", ENV{ID_USB_INTERFACE_NUM}=="03", OPTIONS+="link_priority=60"
+      ENV{ET_QMX}=="1", ENV{ID_USB_INTERFACE_NUM}=="04", OPTIONS+="link_priority=50"
+      ENV{ET_QMX}=="1", ENV{ID_USB_INTERFACE_NUM}=="05", OPTIONS+="link_priority=40"
+
       # FTDI (FT232, used by many Yaesu/Icom radios)
       SUBSYSTEM=="tty", ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6001", \
         MODE="0666", GROUP="dialout"
