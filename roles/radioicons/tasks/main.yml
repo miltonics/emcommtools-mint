@@ -143,6 +143,56 @@
   become_user: "{{ radio_user }}"
   tags: [radioicons]
 
+# --- JS8-tracker's online SDR decoder (only if missing) -------------------
+# The same thing as ./install.sh --sdr. It only puts the tools in
+# js8-tracker/sdr_tools; listening stays off until it is switched on in the
+# tracker's SDR panel. The libraries come from apt here because setup_sdr.py
+# would otherwise stop and ask for a password.
+
+- name: Check whether this JS8-tracker can listen to online SDRs
+  ansible.builtin.stat:
+    path: "{{ radioicons_tracker_dir }}/setup_sdr.py"
+  register: radioicons_sdr_setup
+  tags: [radioicons]
+
+- name: Install the libraries the SDR decoder needs
+  ansible.builtin.apt:
+    name:
+      - libqt5core5t64
+      - libfftw3-single3
+      - libgfortran5
+      - libgomp1
+    state: present
+  when:
+    - radioicons_sdr_setup.stat.exists
+    - ansible_facts['architecture'] == "x86_64"
+  tags: [radioicons]
+
+- name: Add the SDR decoder to JS8-tracker (about 11 MB)
+  ansible.builtin.command:
+    cmd: venv/bin/python setup_sdr.py
+    chdir: "{{ radioicons_tracker_dir }}"
+    creates: "{{ radioicons_tracker_dir }}/sdr_tools/js8"
+  become: true
+  become_user: "{{ radio_user }}"
+  register: radioicons_sdr
+  # A download site being down should not stop the rest of the install
+  failed_when: false
+  when:
+    - radioicons_sdr_setup.stat.exists
+    - ansible_facts['architecture'] == "x86_64"
+  tags: [radioicons]
+
+- name: Note if the SDR decoder could not be added
+  ansible.builtin.debug:
+    msg: >-
+      Could not add the online SDR decoder. Everything else in JS8-tracker
+      works without it. To try again, run this later with --tags radioicons.
+      The error was:
+      {{ (radioicons_sdr.stderr_lines | default([]) or radioicons_sdr.stdout_lines | default([]) or ['unknown']) | last }}
+  when: radioicons_sdr.rc | default(0) != 0
+  tags: [radioicons]
+
 # --- JS8Spotter (only if missing) ----------------------------------------
 
 - name: Look for an existing JS8Spotter
