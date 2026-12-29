@@ -215,6 +215,18 @@ if [ -x "$RADIO_HOME/radio/js8-tracker/venv/bin/python3" ]; then
 else
   fail "JS8-tracker not set up in ~/radio/js8-tracker"
 fi
+# JS8-tracker's own check covers all three tools; ldd shows the decoder can start
+TRACKER="$RADIO_HOME/radio/js8-tracker"
+if [ -f "$TRACKER/setup_sdr.py" ]; then
+  if [ -x "$TRACKER/sdr_tools/js8" ] && ! ldd "$TRACKER/sdr_tools/js8" 2>&1 | grep -q "not found" &&
+     (cd "$TRACKER" && PYTHONDONTWRITEBYTECODE=1 venv/bin/python -c 'import sys, sdr; sys.exit(1 if sdr.missing_tools() else 0)' 2>/dev/null); then
+    pass "JS8-tracker's online SDR decoder ready (listening is off until you switch it on)"
+  elif [ -n "$ET_TEST_ALL_EXTRAS" ]; then
+    fail "JS8-tracker's online SDR decoder missing"
+  else
+    warn "JS8-tracker's online SDR decoder missing (add it with: ansible-playbook site.yml -K --tags radioicons)"
+  fi
+fi
 SPOTTER=$(find "$RADIO_HOME/radio" -maxdepth 4 -name js8spotter.py 2>/dev/null | head -1)
 if [ -n "$SPOTTER" ]; then
   pass "JS8Spotter found: $SPOTTER"

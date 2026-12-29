@@ -75,6 +75,8 @@ The Start Radio and Stop Radio icons run `~/radio/start_radio.sh` and `~/radio/s
 
 JS8-tracker map: open http://127.0.0.1:5000 in a browser while the radio is running.
 
+Online SDRs: JS8-tracker can also listen through other people's receivers over the internet, with no radio needed. The decoder is already installed, but listening is off until you press **SDR** on the map page and switch it on. It uses about 350 MB of data an hour for each SDR on all three frequencies.
+
 ### Same thing from a terminal
 
 ```bash
