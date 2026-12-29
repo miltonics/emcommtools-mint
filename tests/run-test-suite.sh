@@ -63,6 +63,7 @@ has() { [ "${HAS[$1]}" = 1 ]; }
 extra direwolf  /etc/systemd/system/direwolf.service /etc/hamradio/direwolf/direwolf.conf
 extra fldigi    /usr/bin/fldigi /usr/bin/flrig
 extra qttermtcp /usr/local/bin/QtTermTCP /usr/local/bin/et-qttermtcp
+extra fcclookup /usr/local/bin/fcc-lookup /opt/fcc-lookup/FCC_Lookup.py
 extra wwv       /usr/local/bin/et-wwv /usr/local/sbin/et-wwv-sync /etc/sudoers.d/hamradio-wwv
 extra modem73   /usr/local/bin/modem73 /usr/local/bin/et-modem73 /etc/systemd/system/modem73@.service /etc/sudoers.d/hamradio-modem73
 extra lora      "$EXTRA_HOME/.local/bin/rnodeconf" /etc/udev/rules.d/76-et-lora.rules /usr/local/bin/et-rnode-flash-heltec-v4 /usr/local/bin/et-rnode-flash-rak4631
@@ -93,6 +94,14 @@ has direwolf  && check_bin direwolf
 has fldigi    && { check_bin fldigi; check_bin flrig; }
 has qttermtcp && check_bin QtTermTCP
 has wwv       && check_bin et-wwv
+if has fcclookup; then
+  check_bin fcc-lookup
+  if /usr/bin/python3 -c 'import ast, sys, tkinter; ast.parse(open(sys.argv[1], encoding="utf-8").read())' /opt/fcc-lookup/FCC_Lookup.py 2>/dev/null; then
+    pass "FCC Lookup program file and its window toolkit are in place"
+  else
+    fail "FCC Lookup can't start (rerun the playbook with --tags fcclookup)"
+  fi
+fi
 has modem73   && check_bin modem73
 
 if command -v js8call >/dev/null 2>&1 || [ -x "/usr/local/bin/js8call" ]; then

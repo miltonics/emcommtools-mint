@@ -59,7 +59,7 @@ After it finishes:
 
 ### What install-basic.sh includes
 
-`base, audio, hamlib, ardop, mercury, wsjtx, js8call, pat, uvpro, linbpq, paracon, voacap, predict, aircraft, sdrpp, trusdx, glue, radioicons, conky`
+`base, audio, hamlib, ardop, mercury, wsjtx, js8call, pat, uvpro, linbpq, paracon, voacap, predict, fcclookup, aircraft, sdrpp, trusdx, glue, radioicons, conky`
 
 It skips chattervox, APRS (yaac) and Kiwix (offline Wikipedia, a very large download). You can add any of these later (see "Installing or updating one piece").
 
@@ -135,6 +135,14 @@ Plug in the RTL-SDR (with its antenna) and the Aircraft Tracker shows planes nea
 Only one program can use the RTL-SDR at a time. Close SDR++ or anything else using it first.
 
 The install also stops Linux from treating the RTL-SDR as a TV tuner. If the tracker says dump1090 couldn't open the dongle right after installing, unplug and replug it once.
+
+---
+
+## Offline callsign lookup (FCC Lookup)
+
+FCC Lookup shows the name, town and license class for a US or Canadian callsign, with no internet. Open **FCC Lookup** from the app menu, or run `fcc-lookup`.
+
+It needs a database first, so do this once while you have internet. In the program, press **Update FCC DB**, wait for it to finish, then press **Update Canadian DB**. It takes a few minutes. For distance and bearing, also run **Download / Update ZIP Centers** from the menu and set your home callsign. The database goes in `~/FCC_DB`. Download again whenever you want fresh data.
 
 ---
 

@@ -1,0 +1,15 @@
+---
+# FCC Lookup by KW3KW (GPL-3.0): https://github.com/HamRadioMadeSimple/FCC_Lookup
+# One Python file, pinned to the commit released as v1.68. To update, change
+# the version, commit and both checksums together.
+fcclookup_version: "1.68"
+fcclookup_commit: "27e8f9135bd8838b5e594029a73dfd063d426393"
+fcclookup_raw_url: "https://raw.githubusercontent.com/HamRadioMadeSimple/FCC_Lookup/{{ fcclookup_commit }}/linux"
+fcclookup_install_dir: "/opt/fcc-lookup"
+fcclookup_files:
+  - src: "FCC_Lookup_Ver_{{ fcclookup_version }}_linux.py"
+    dest: FCC_Lookup.py
+    sha256: 8618216c8811e02a6892b8642ba5390c9e3f47987c5454528e147a75cfa26f4f
+  - src: fcc_icon.png
+    dest: fcc_icon.png
+    sha256: f2f59c01c2020c5ae6404b54bbef50a7d04b83859979ef6cb069f814b5ce29a9
