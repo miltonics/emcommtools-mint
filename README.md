@@ -227,6 +227,7 @@ hamradio-mint-setup/
 │   ├── sdrpp/            # SDR++
 │   ├── voacap/           # Propagation prediction
 │   ├── kiwix/            # Offline content
+│   ├── fcclookup/        # FCC Lookup: offline callsign lookup, US and Canada
 │   ├── trusdx/           # (tr)uSDX driver
 │   ├── glue/             # et-user, et-radio, et-mode, et-info, etc.
 │   └── radioicons/       # ~/radio: Start/Stop Radio, JS8-tracker, JS8Spotter (adds only what is missing)

@@ -1,0 +1,64 @@
+---
+# roles/fcclookup/tasks/main.yml
+# FCC Lookup: offline callsign lookup window for US and Canadian licenses.
+# The program builds its own database in ~/FCC_DB from the official FCC and
+# ISED downloads. That is a button in the program and needs internet once, so
+# this role doesn't do it, and it never touches ~/FCC_DB or the settings in
+# ~/.config/FCC_Lookup.
+
+- name: Install the window toolkit FCC Lookup uses
+  ansible.builtin.apt:
+    name: python3-tk
+    state: present
+  tags: [fcclookup]
+
+- name: Create the FCC Lookup directory
+  ansible.builtin.file:
+    path: "{{ fcclookup_install_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  tags: [fcclookup]
+
+- name: Download FCC Lookup {{ fcclookup_version }}
+  ansible.builtin.get_url:
+    url: "{{ fcclookup_raw_url }}/{{ item.src }}"
+    dest: "{{ fcclookup_install_dir }}/{{ item.dest }}"
+    checksum: "sha256:{{ item.sha256 }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ fcclookup_files }}"
+  loop_control:
+    label: "{{ item.dest }}"
+  tags: [fcclookup]
+
+- name: Add the fcc-lookup command
+  ansible.builtin.copy:
+    dest: "{{ hamradio_bin_dir }}/fcc-lookup"
+    content: |
+      #!/bin/sh
+      # Managed by emcommtools-mint (roles/fcclookup)
+      exec /usr/bin/python3 {{ fcclookup_install_dir }}/FCC_Lookup.py "$@"
+    owner: root
+    group: root
+    mode: "0755"
+  tags: [fcclookup]
+
+- name: Add FCC Lookup to the app menu
+  ansible.builtin.copy:
+    dest: /usr/share/applications/fcc-lookup.desktop
+    content: |
+      [Desktop Entry]
+      Type=Application
+      Name=FCC Lookup
+      Comment=Offline callsign lookup, US and Canada
+      Exec={{ hamradio_bin_dir }}/fcc-lookup
+      Icon={{ fcclookup_install_dir }}/fcc_icon.png
+      Terminal=false
+      Categories=HamRadio;Utility;
+    owner: root
+    group: root
+    mode: "0644"
+  tags: [fcclookup]

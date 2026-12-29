@@ -114,6 +114,10 @@
     - role: predict
       tags: [predict]
 
+    # --- FCC Lookup: offline callsign lookup, US and Canada ---
+    - role: fcclookup
+      tags: [fcclookup]
+
     # --- Aircraft tracking (RTL-SDR + dump1090) ---
     - role: aircraft
       tags: [aircraft]

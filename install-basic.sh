@@ -7,6 +7,7 @@
 #           node/BBS (LinBPQ), truSDX driver, et-* commands,
 #           et-predict (offline HF propagation map, VOACAP), and
 #           et-aircraft (RTL-SDR aircraft tracker), plus SDR++,
+#           FCC Lookup (offline callsign lookup, US and Canada),
 #           the conky status widget, and the ~/radio folder with
 #           JS8-tracker, JS8Spotter and Start/Stop Radio desktop icons.
 # Skips:    chattervox, APRS, Kiwix.
@@ -17,4 +18,4 @@
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 exec "$SCRIPT_DIR/bootstrap.sh" \
-  --tags "base,audio,hamlib,ardop,mercury,wsjtx,js8call,pat,uvpro,linbpq,paracon,voacap,predict,aircraft,sdrpp,trusdx,glue,radioicons,conky" "$@"
+  --tags "base,audio,hamlib,ardop,mercury,wsjtx,js8call,pat,uvpro,linbpq,paracon,voacap,predict,fcclookup,aircraft,sdrpp,trusdx,glue,radioicons,conky" "$@"
