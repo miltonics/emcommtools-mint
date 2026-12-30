@@ -100,6 +100,13 @@
       # the first one (the lowest interface number).
       SUBSYSTEM=="tty", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="a34c", \
         SYMLINK+="ttyQMX", MODE="0666", GROUP="dialout", ENV{ET_QMX}="1"
+      # Keep ModemManager (it looks for phone modems) away from the QMX. It sends
+      # "AT" and a carriage return to new ttyACM ports, and the QMX takes a
+      # carriage return as "switch this port to terminal mode" (QRP Labs CAT
+      # manual), after which CAT control gets no answer.
+      SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="0483", ATTR{idProduct}=="a34c", \
+        ENV{ID_MM_DEVICE_IGNORE}="1"
+      ENV{ET_QMX}=="1", ENV{ID_MM_PORT_IGNORE}="1"
       ENV{ET_QMX}=="1", ENV{ID_USB_INTERFACE_NUM}=="00", OPTIONS+="link_priority=90"
       ENV{ET_QMX}=="1", ENV{ID_USB_INTERFACE_NUM}=="01", OPTIONS+="link_priority=80"
       ENV{ET_QMX}=="1", ENV{ID_USB_INTERFACE_NUM}=="02", OPTIONS+="link_priority=70"
