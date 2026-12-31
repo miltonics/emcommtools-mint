@@ -143,6 +143,25 @@ else
   RADIO_AUDIO_CAPTURE="hw:Loopback,1"
 fi
 
+# ── QMX transmit level ───────────────────────────────────────────────────────
+# A new sound card starts at 40% volume. The QMX makes no power unless the
+# computer's sound is near full level, so turn it up. The desktop remembers it.
+if [[ "$RADIO_NAME" == *QMX* ]]; then
+  QMX_SINK=""
+  for f in /proc/asound/card*/usbid; do
+    [ "$(cat "$f" 2>/dev/null)" = "0483:a34c" ] || continue
+    n=${f#/proc/asound/card}; n=${n%/usbid}
+    QMX_SINK=$(LC_ALL=C pactl list sinks 2>/dev/null | awk -v n="\"$n\"" \
+      '$1=="Name:" {s=$2} ($1=="alsa.card" || $1=="api.alsa.pcm.card") && $3==n {print s; exit}')
+    [ -n "$QMX_SINK" ] && break
+  done
+  if [ -n "$QMX_SINK" ] && pactl set-sink-mute "$QMX_SINK" 0 && pactl set-sink-volume "$QMX_SINK" 100%; then
+    echo "QMX sound output set to 100% (it needs full level to transmit)."
+  else
+    echo "Could not set the QMX sound output. Set it to 100% in Sound settings, or it will not transmit."
+  fi
+fi
+
 # ── Write state ───────────────────────────────────────────────────────────────
 sudo tee -a /dev/null <<EOF
 EOF

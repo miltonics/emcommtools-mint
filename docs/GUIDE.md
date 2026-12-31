@@ -363,6 +363,7 @@ git push
 | Paracon cannot connect to its server | The node or Direwolf is not running. Start Paracon with `et-paracon`, not `paracon`, so it starts them. |
 | Mercury starts then stops | `journalctl -u mercury -n 30`. Usually no radio sound card picked: run `et-radio` with the radio plugged in. |
 | Something tangled and you want to start over | `~/radio/stop_radio.sh`, then `et-kill-all`, then Start Radio again. |
+| The QMX switches to transmit but shows no power or SWR | Its sound level is too low. In Mint's Sound settings, set the QMX output to 100%, and put JS8Call's Pwr slider at the top. `et-radio` sets the 100% for you when the radio is plugged in. |
 
 ---
 
