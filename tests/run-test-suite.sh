@@ -456,6 +456,12 @@ fi
 # ── QMX+ specific ─────────────────────────────────────────────────────────────
 section "QMX+ (plug in to test)"
 
+if grep -q 'ID_MM_DEVICE_IGNORE' /etc/udev/rules.d/99-hamradio.rules 2>/dev/null; then
+  pass "ModemManager is told to leave the QMX alone"
+else
+  fail "ModemManager can upset the QMX's radio control (fix with: ansible-playbook site.yml -K --tags base)"
+fi
+
 if lsusb 2>/dev/null | grep -qi "0483:a34c\|0483:a34f\|QRP Labs\|QMX"; then
   pass "QMX+ detected on USB"
   if [ -e /dev/ttyQMX ]; then
